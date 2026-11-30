@@ -10,6 +10,7 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using TrtDetector.Models;
 using TrtDetector.Visualization;
+using System.Numerics;
 
 namespace EyetrackerGlasses.ViewModels;
 
@@ -140,7 +141,7 @@ public sealed partial class RegistrationPageViewModel
             {
                 var scene = frame.Scene;
                 if (scene is not null)
-                    analysis.Draw(scene);
+                    analysis.Draw(scene, frame.Parameters);
                 await UpdateVideoFramesAsync(frame.Eyes.Value, scene?.Value, token).ConfigureAwait(false);
             }
         }
@@ -166,7 +167,7 @@ public sealed partial class RegistrationPageViewModel
                 copy.Value.Dispose();
         }
 
-        public void Draw(LslSample<Mat> scene)
+        public void Draw(LslSample<Mat> scene, LslSample<GlassesParameters>? parameters = null)
         {
             int width = scene.Value.Width, height = scene.Value.Height;
             Overlay? latest = null;
@@ -181,10 +182,15 @@ public sealed partial class RegistrationPageViewModel
                 }
             }
 
-            if (latest is not null)
-                foreach (var result in latest.Results)
+            if (latest is not null && parameters is not null)
+            {
+                FrameResult[] gazeResult = GetGazeFrameResults(latest.Results, parameters, new Vector2(scene.Value.Cols, scene.Value.Rows));
+                foreach (var result in gazeResult /*latest.Results*/)
                     BBoxDrawer.DrawInPlace(scene.Value, result);
+            }
         }
+
+
 
         public async Task RunAsync(Func<IReadOnlyList<MnnInferenceEngine>> getModels, CancellationToken token)
         {
@@ -228,6 +234,28 @@ public sealed partial class RegistrationPageViewModel
         public void Complete() => pending.Writer.TryComplete();
 
         public void Dispose() => Complete();
+
+        private FrameResult[] GetGazeFrameResults(FrameResult[] results, LslSample<GlassesParameters> parameters, Vector2 screenSize)
+        {
+            List<FrameResult> totalRes = new List<FrameResult>();
+            Vector2 gazePoint = parameters.Value.Gaze2D;
+            gazePoint.X *= screenSize.X;
+            gazePoint.Y *= screenSize.Y;
+            foreach (var frame in results)
+            {
+                FrameResult frameSngl = new FrameResult();
+                foreach (var det in frame.Detections)
+                {
+                    if (gazePoint.X > det.Box.Left && gazePoint.X < det.Box.Right &&
+                        gazePoint.Y > det.Box.Top && gazePoint.Y < det.Box.Bottom)
+                    {
+                        frameSngl.Detections.Add(det);
+                    }
+                }
+                totalRes.Add(frameSngl);
+            }
+            return totalRes.ToArray();
+        }
     }
 
     private async Task ReadSamplesAsync<T>(ChannelReader<LslSample<T>> reader,
@@ -245,4 +273,6 @@ public sealed partial class RegistrationPageViewModel
             });
         }
     }
+
+    
 }
