@@ -1,7 +1,8 @@
+using OpenCvSharp;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using OpenCvSharp;
+using System.Numerics;
 using TrtDetector.Models;
 
 namespace TrtDetector.Visualization;
@@ -91,6 +92,41 @@ public static class BBoxDrawer
             Cv2.PutText(img, text, new Point(tx + 2, ty + 2 + size.Height),
                         HersheyFonts.HersheySimplex, o.FontScale, txt, o.FontThickness, LineTypes.AntiAlias);
         }
+    }
+
+    public static void DrawSceneGaze2D(Mat img, Vector2 gazePoint, BBoxDrawOptions? options = null)
+    {
+        /*
+        tx1 = params.gaze2d_x* SCENE_SCREEN_SIZE_W;
+        ty1 = params.gaze2d_y* SCENE_SCREEN_SIZE_H;
+        // lv:крест
+        line(frame, Point2f(tx1, ty1 + 10.0), Point2f(tx1, ty1 - 10.0), Scalar(0, 255, 255), 1);
+        line(frame, Point2f(tx1 + 10, ty1), Point2f(tx1 - 10, ty1), Scalar(0, 255, 255), 1);
+        // lv:окружность
+        circle(frame, Point(tx1, ty1), 10, Scalar(0, 255, 255), 2);// 255,255,0 : голубой
+        */
+
+
+        ArgumentNullException.ThrowIfNull(img);
+
+        if (gazePoint.X < 0 || gazePoint.Y < 0)
+            return;// img;
+        var o = options ?? new BBoxDrawOptions();
+        o.Validate();
+        //Mat canvas = PrepareCanvas(img, o);
+        float tx1 = gazePoint.X * img.Cols;
+        float ty1 = gazePoint.Y * img.Rows;
+        try 
+        { 
+            Cv2.Circle(img, new Point(tx1, ty1), 15, new Scalar(255, 255,0), 3); 
+            
+            //Cv2.Circle(canvas, new Point(tx1, ty1), 10, new Scalar(0,255,255)); 
+        }
+        catch 
+        { 
+            //canvas.Dispose(); throw; 
+        }
+        //return canvas;
     }
 
     // ---------------- helpers ----------------

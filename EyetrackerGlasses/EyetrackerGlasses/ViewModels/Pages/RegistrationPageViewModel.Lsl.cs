@@ -184,6 +184,7 @@ public sealed partial class RegistrationPageViewModel
 
             if (latest is not null && parameters is not null)
             {
+                BBoxDrawer.DrawSceneGaze2D(scene.Value, parameters.Value.Gaze2D);
                 FrameResult[] gazeResult = GetGazeFrameResults(latest.Results, parameters, new Vector2(scene.Value.Cols, scene.Value.Rows));
                 foreach (var result in gazeResult /*latest.Results*/)
                     BBoxDrawer.DrawInPlace(scene.Value, result);
@@ -239,6 +240,8 @@ public sealed partial class RegistrationPageViewModel
         {
             List<FrameResult> totalRes = new List<FrameResult>();
             Vector2 gazePoint = parameters.Value.Gaze2D;
+            if(gazePoint.X < 0 || gazePoint.Y < 0)
+                return totalRes.ToArray();
             gazePoint.X *= screenSize.X;
             gazePoint.Y *= screenSize.Y;
             foreach (var frame in results)

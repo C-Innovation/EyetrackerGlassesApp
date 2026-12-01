@@ -2,7 +2,7 @@
 
 Проект `EyetrackerGlasses.Mnn` загружает `.mnn` и принимает один фиксированный FP32-тензор.
 `Infer` возвращает сырые именованные FP32-выходы с формами и признаком NHWC. Подготовка кадра
-и интерпретация выходов зависят от конкретной YOLO-модели. Поставляемый вариант использует CPU.
+и интерпретация выходов зависят от конкретной YOLO-модели.
 
 ```csharp
 using EyetrackerGlasses.Mnn;
@@ -10,7 +10,27 @@ using EyetrackerGlasses.Mnn;
 using var runtime = new MnnYoloRuntime(modelPath, threads: 4);
 // Подготовьте input по runtime.InputShape и runtime.InputIsNhwc.
 IReadOnlyList<MnnTensor> outputs = await Task.Run(() => runtime.Infer(input));
+Console.WriteLine(runtime.ActiveBackend);
 ```
+
+## Ускорение и переход на CPU
+
+Скрипт сборки включает OpenCL для Windows, Linux и Android, а для macOS и iOS — Core ML.
+На Windows нужен драйвер GPU с OpenCL. На Linux нужны драйвер производителя и загрузчик ICD,
+доступный как `libOpenCL.so`. На Debian/Ubuntu это имя предоставляет пакет `ocl-icd-opencl-dev`.
+На Android доступ к OpenCL зависит от того, какие библиотеки производитель открывает приложениям.
+Доступные имена из загрузчика MNN объявлены в манифесте Android как необязательные.
+
+При `preferAutoBackend: true` (по умолчанию) движок пробует ускоритель платформы. Если MNN
+не может подготовить сессию или возвращает ошибку инференса, мост создаёт сессию CPU.
+При ошибке инференса он повторяет текущий вызов один раз и использует CPU дальше.
+`preferAutoBackend: false` сразу выбирает CPU. Для сборки без ускорителя используйте
+`python native/mnn/build.py --rid <RID> --cpu-only`.
+
+`ActiveBackend` у `MnnYoloRuntime` и `MnnInferenceEngine` показывает основной backend текущей
+сессии. Читайте его после инференса, если нужно учесть переход на CPU во время вызова.
+Отдельные операции могут выполняться на CPU. Для Core ML устройство выполнения выбирает Apple.
+Старые бинарники моста ABI 1 поддерживаются, но их backend отображается как `Unknown`.
 
 ## Инференс `StartTarget` из `Mat`
 
@@ -31,7 +51,7 @@ var spec = new ModelSpec(Channels: 3, Height: 352, Width: 640,
 var post = new PostprocessOptions { ClassNames = new[] { "target" } };
 
 using var engine = new MnnInferenceEngine("StartTarget.mnn", spec, post);
-using var frame = Cv2.ImRead("Models/test001.jpg", ImreadModes.Color);
+using var frame = Cv2.ImRead("Models/TMP/test001.jpg", ImreadModes.Color);
 if (frame.Empty()) throw new InvalidOperationException("Не удалось открыть изображение.");
 
 FrameResult result = await Task.Run(() => engine.Run(frame));
@@ -67,7 +87,7 @@ FrameResult result = converter.DecodeOutput(raw, geometry)[0];
 
 ```powershell
 & ./artifacts/mnn/tools/win-x64/MNNConvert.exe -f ONNX --modelFile Models/StartTarget.onnx --MNNModel StartTarget.mnn
-dotnet run --project EyetrackerGlasses.AI.Checks -p:EnableMnnNative=true -- --infer-mnn StartTarget.mnn Models/test001.jpg StartTarget-mnn.jpg
+dotnet run --project EyetrackerGlasses.AI.Checks -p:EnableMnnNative=true -- --infer-mnn StartTarget.mnn Models/TMP/test001.jpg StartTarget-mnn.jpg
 ```
 
 Для поставки модели добавьте `-p:MnnModelPath=<абсолютный путь к модели.mnn>` при сборке приложения.
@@ -106,11 +126,14 @@ dotnet publish EyetrackerGlasses.Desktop -c Release -r win-x64 --self-contained 
 & ./artifacts/mnn/tools/win-x64/MNNConvert.exe -f ONNX --modelFile Models/StartTarget.onnx --MNNModel StartTarget.mnn
 ```
 
-Android. Скрипт принимает `--ndk <каталог NDK>` или переменную `ANDROID_NDK_HOME`.
-Обе библиотеки включаются в соответствующие каталоги ABI внутри APK.
+Для Android укажите путь к NDK в `ANDROID_NDK_HOME`. Из чистого checkout сначала
+соберите зависимости приложения (LSL и OpenCV), затем MNN для обеих архитектур.
+Библиотеки попадут в соответствующие каталоги ABI внутри APK.
 
 ```sh
 dotnet workload restore EyetrackerGlasses.Android
+python native/android/build.py --rid android-arm64 --ndk "$ANDROID_NDK_HOME"
+python native/android/build.py --rid android-x64 --ndk "$ANDROID_NDK_HOME"
 python native/mnn/build.py --rid android-arm64
 python native/mnn/build.py --rid android-x64
 dotnet publish EyetrackerGlasses.Android -c Release -p:EnableMnnNative=true -o artifacts/mnn/deploy/android
@@ -140,5 +163,8 @@ python native/mnn/make_fixture.py artifacts/mnn/checks/fixture.onnx
 artifacts/mnn/tools/win-x64/MNNConvert.exe -f ONNX --modelFile artifacts/mnn/checks/fixture.onnx --MNNModel artifacts/mnn/checks/fixture.mnn
 dotnet run --project EyetrackerGlasses.Mnn.Checks -p:EnableMnnNative=true -- artifacts/mnn/checks/fixture.mnn
 ```
+
+Укажите вторым аргументом `OpenCL`, `CoreML` или `Cpu`, чтобы проверить ожидаемый
+backend. Проверка всегда выполняет ещё один прогон с принудительным CPU.
 
 Для проверки состава APK используйте `python native/mnn/check_apk.py <путь к APK>`.

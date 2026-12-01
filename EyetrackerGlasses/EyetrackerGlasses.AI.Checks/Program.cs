@@ -17,12 +17,12 @@ if (args.Length == 4 && args[0] == "--infer-mnn")
     FrameResult result = detector.Run(frame);
     using var preview = BBoxDrawer.AddBBox(frame, result);
     if (!Cv2.ImWrite(args[3], preview)) throw new IOException($"Could not write image '{args[3]}'.");
-    Console.WriteLine($"MNN: {result.Detections.Count} detections, MaxScore={result.MaxScore:F4}. Saved to {args[3]}");
+    Console.WriteLine($"MNN ({detector.ActiveBackend}): {result.Detections.Count} detections, MaxScore={result.MaxScore:F4}. Saved to {args[3]}");
     return;
 }
 
 // Compare a trusted ONNX model converted to MNN against its existing TensorRT engine.
-if (args.Length is 3 or 4 && args[0] == "--compare-mnn")
+if (args.Length is >= 3 and <= 5 && args[0] == "--compare-mnn")
 {
     using var mnn = new MnnYoloRuntime(args[1], threads: 4, preferAutoBackend: false);
     int[] shape = mnn.InputShape;
@@ -47,7 +47,7 @@ if (args.Length is 3 or 4 && args[0] == "--compare-mnn")
         $"mean absolute={sum / expected.Length:G6}, max normalized={maxNormalized:G6}");
     if (maxNormalized > 0.01) throw new Exception("MNN/TensorRT normalized difference exceeds 1%");
     Console.WriteLine("PASS: converted YOLO numeric comparison");
-    if (args.Length == 4)
+    if (args.Length >= 4)
     {
         var model = new ModelSpec(Channels: shape[1], Height: shape[2], Width: shape[3],
             NumClasses: output.Shape[1] - 4, OutputName: output.Name, Anchors: output.Shape[2], FixedBatch: 1);
@@ -83,6 +83,12 @@ if (args.Length is 3 or 4 && args[0] == "--compare-mnn")
         Check(converter.DecodeOutput(new[] { extra, namedOutput }, imageGeometry)[0].Detections.Count
             == actual[0].Detections.Count, "MNN output selection must use the tensor name");
         Check(detector.Run(empty).IsDone && detector.LastMaxScore == 0, "Empty frame must reset LastMaxScore");
+        Console.WriteLine($"MNN detector backend: {detector.ActiveBackend}");
+        if (args.Length == 5)
+        {
+            var expectedBackend = Enum.Parse<MnnBackend>(args[4], ignoreCase: true);
+            Check(detector.ActiveBackend == expectedBackend, $"Expected MNN backend {expectedBackend}, got {detector.ActiveBackend}");
+        }
         Console.WriteLine("PASS: Mat-to-detections MNN vs TensorRT, batch order and output validation");
     }
     return;

@@ -5,9 +5,11 @@ on:
   pull_request:
     paths:
       - '.github/workflows/mnn.yml'
+      - 'EyetrackerGlasses/native/android/**'
       - 'EyetrackerGlasses/native/mnn/**'
       - 'EyetrackerGlasses/build/Mnn.Native.targets'
       - 'EyetrackerGlasses/EyetrackerGlasses.Mnn*/**'
+      - 'EyetrackerGlasses/EyetrackerGlasses.Android/Properties/AndroidManifest.xml'
       - 'EyetrackerGlasses/EyetrackerGlasses/EyetrackerGlasses.csproj'
       - 'EyetrackerGlasses/EyetrackerGlasses.*/*.csproj'
 
@@ -49,7 +51,9 @@ jobs:
           converter=artifacts/mnn/tools/${{ matrix.rid }}/MNNConvert
           if [[ "${{ matrix.rid }}" == win-x64 ]]; then converter="$converter.exe"; fi
           "$converter" -f ONNX --modelFile artifacts/mnn/checks/fixture.onnx --MNNModel artifacts/mnn/checks/fixture.mnn
-          dotnet run --project EyetrackerGlasses.Mnn.Checks -c Release -p:EnableMnnNative=true -- artifacts/mnn/checks/fixture.mnn
+          expected=()
+          if [[ "${{ matrix.rid }}" == osx-arm64 ]]; then expected=(CoreML); fi
+          dotnet run --project EyetrackerGlasses.Mnn.Checks -c Release -p:EnableMnnNative=true -- artifacts/mnn/checks/fixture.mnn "${expected[@]}"
       - if: matrix.rid == 'win-arm64' || matrix.rid == 'linux-arm64' || matrix.rid == 'osx-x64'
         run: python native/mnn/build.py --rid ${{ matrix.rid }}
       - run: dotnet publish EyetrackerGlasses.Desktop -c Release -r ${{ matrix.rid }} --self-contained false -p:EnableMnnNative=true -o artifacts/mnn/deploy/desktop
@@ -84,6 +88,8 @@ jobs:
       - run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
           dotnet workload restore EyetrackerGlasses.Android
+          python native/android/build.py --rid android-arm64 --ndk "$ANDROID_HOME/ndk/29.0.14206865"
+          python native/android/build.py --rid android-x64 --ndk "$ANDROID_HOME/ndk/29.0.14206865"
           python native/mnn/build.py --rid android-arm64 --ndk "$ANDROID_HOME/ndk/29.0.14206865"
           python native/mnn/build.py --rid android-x64 --ndk "$ANDROID_HOME/ndk/29.0.14206865"
           dotnet publish EyetrackerGlasses.Android -c Release -p:EnableMnnNative=true -o artifacts/mnn/deploy/android

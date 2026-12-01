@@ -14,13 +14,27 @@ public sealed class MnnYoloRuntime : IDisposable
     private readonly object _gate = new();
     private readonly MnnHandle _handle;
     private readonly int[] _inputShape;
+    private readonly int _abiVersion;
 
     /// <summary>Logical unpacked shape. Returns a copy to protect the session contract.</summary>
     public int[] InputShape => (int[])_inputShape.Clone();
     public bool InputIsNhwc { get; }
     public int InputElementCount { get; }
 
-    /// <param name="preferAutoBackend">Auto may select CPU. The supplied portable builds contain the CPU backend.</param>
+    /// <summary>Primary session backend. It can switch to CPU after an accelerator error.</summary>
+    public MnnBackend ActiveBackend
+    {
+        get
+        {
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_handle.IsClosed, this);
+                return _abiVersion == 2 ? MnnNative.ActiveBackend(_handle) : MnnBackend.Unknown;
+            }
+        }
+    }
+
+    /// <param name="preferAutoBackend">Use the platform accelerator when available. False forces CPU.</param>
     /// <param name="maxModelBytes">Maximum input file size before reading it into managed memory.</param>
     public unsafe MnnYoloRuntime(string modelPath, int threads = 4, bool preferAutoBackend = true,
         long maxModelBytes = 512L * 1024 * 1024)
@@ -33,7 +47,8 @@ public sealed class MnnYoloRuntime : IDisposable
             throw new ArgumentException("MNN file is empty or exceeds the configured size limit", nameof(modelPath));
         byte[] model = new byte[checked((int)stream.Length)];
         stream.ReadExactly(model);
-        if (MnnNative.AbiVersion() != 1) throw new NotSupportedException("Incompatible MNN native bridge ABI");
+        _abiVersion = MnnNative.AbiVersion();
+        if (_abiVersion is not (1 or 2)) throw new NotSupportedException("Incompatible MNN native bridge ABI");
         byte* error = stackalloc byte[ErrorCapacity];
         new Span<byte>(error, ErrorCapacity).Clear();
         IntPtr pointer;

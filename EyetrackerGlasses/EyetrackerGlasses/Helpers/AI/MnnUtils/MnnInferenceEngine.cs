@@ -19,6 +19,7 @@ public sealed class MnnInferenceEngine : IDisposable
     public float[] DivVals => _converter.DivVals;
     public int BatchSize => _converter.BatchSize;
     public float LastMaxScore { get; private set; }
+    public MnnBackend ActiveBackend => _runtime.ActiveBackend;
 
     public MnnInferenceEngine(string modelPath, ModelSpec? spec = null, PostprocessOptions? post = null,
         PreprocessOptions? pre = null, IPackedLayout? packed = null, int threads = 4, bool preferAutoBackend = true)

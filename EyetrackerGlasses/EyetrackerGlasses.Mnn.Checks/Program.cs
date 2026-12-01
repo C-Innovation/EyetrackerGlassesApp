@@ -4,6 +4,7 @@ if (args.Length == 0) throw new ArgumentException("Pass the .mnn model generated
 string path = Path.GetFullPath(args[0]);
 var input = Enumerable.Range(0, 12).Select(i => (float)(i - 6)).ToArray();
 using var runtime = new MnnYoloRuntime(path, threads: 2, preferAutoBackend: false);
+Check(runtime.ActiveBackend == MnnBackend.Cpu, "Explicit CPU must select the CPU backend");
 Check(runtime.InputShape.SequenceEqual(new[] { 1, 3, 2, 2 }), "Input shape");
 Check(runtime.InputElementCount == 12 && !runtime.InputIsNhwc, "Input metadata/layout");
 int[] copy = runtime.InputShape;
@@ -20,7 +21,14 @@ try
 {
     string unicodePath = Path.Combine(directory, "модель с пробелами.mnn");
     File.Copy(path, unicodePath);
-    using (var unicode = new MnnYoloRuntime(unicodePath, preferAutoBackend: true)) Verify(unicode.Infer(input));
+    using (var unicode = new MnnYoloRuntime(unicodePath, preferAutoBackend: true))
+    {
+        Verify(unicode.Infer(input));
+        Console.WriteLine($"Automatic backend: {unicode.ActiveBackend}");
+        if (args.Length > 1)
+            Check(unicode.ActiveBackend == Enum.Parse<MnnBackend>(args[1], ignoreCase: true),
+                $"Expected {args[1]}, got {unicode.ActiveBackend}");
+    }
     Throws<ArgumentOutOfRangeException>(() => new MnnYoloRuntime(path, threads: 0));
     Throws<ArgumentException>(() => new MnnYoloRuntime(path, maxModelBytes: 1));
     Throws<FileNotFoundException>(() => new MnnYoloRuntime(Path.Combine(directory, "missing.mnn")));

@@ -40,6 +40,7 @@
       <ForceLoad>True</ForceLoad>
       <SmartLink>False</SmartLink>
       <IsCxx>True</IsCxx>
+      <Frameworks>CoreML Foundation Metal CoreVideo</Frameworks>
     </NativeReference>
     <BundleResource Include="$(_MnnNativeDir)/MNN-LICENSE.txt" LogicalName="MNN-LICENSE.txt" Condition="Exists('$(_MnnNativeDir)/MNN-LICENSE.txt')" />
   </ItemGroup>

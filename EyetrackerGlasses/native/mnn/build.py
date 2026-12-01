@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible CPU bridge builds. Requires Python 3.10+, CMake 3.24+, git and a C++ compiler."""
+"""Build the MNN bridge with OpenCL or Core ML and CPU support."""
 import argparse
 import hashlib
 import json
@@ -42,6 +42,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rid", required=True, choices=RIDS)
     parser.add_argument("--converter", action="store_true", help="Also build the offline host converter")
+    parser.add_argument("--cpu-only", action="store_true", help="Omit the platform accelerator from the build")
     parser.add_argument("--ndk", type=Path, help="Android NDK root, or set ANDROID_NDK_HOME")
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 8))
     args = parser.parse_args()
@@ -52,7 +53,8 @@ def main():
     output = ROOT.parent.parent / "artifacts" / "mnn" / "runtimes" / rid / "native"
     configure = ["cmake", "-S", ROOT, "-B", build, "-DCMAKE_BUILD_TYPE=Release",
                  f"-DMNN_SOURCE_DIR={source}", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
-                 f"-DEYETRACKER_MNN_CONVERTER={'ON' if args.converter else 'OFF'}"]
+                 f"-DEYETRACKER_MNN_CONVERTER={'ON' if args.converter else 'OFF'}",
+                 f"-DEYETRACKER_MNN_ACCELERATION={'OFF' if args.cpu_only else 'ON'}"]
     if rid.startswith("win-"):
         if host != "Windows":
             raise RuntimeError("Windows binaries require MSVC on Windows")
@@ -112,9 +114,11 @@ def main():
         tools = output.parents[2] / "tools" / rid
         tools.mkdir(parents=True, exist_ok=True)
         shutil.copy2(candidates[0], tools / name)
-    files = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in output.iterdir() if p.is_file()}
+    files = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in output.iterdir()
+             if p.is_file() and p.name != "build-info.json"}
+    backend = "CPU" if args.cpu_only else "CoreML" if rid.startswith(("osx-", "ios")) else "OpenCL"
     manifest = {"mnn_version": "3.6.2", "mnn_revision": REVISION, "rid": rid,
-                "backend": "CPU", "bridge_abi": 1, "sha256": files}
+                "backend": backend, "bridge_abi": 2, "sha256": files}
     (output / "build-info.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"Native artifacts: {output}")
 
