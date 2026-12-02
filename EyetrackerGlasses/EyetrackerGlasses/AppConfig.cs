@@ -97,6 +97,8 @@ namespace EyetrackerGlasses
         /// <summary>Последний известный размер главного представления.</summary>
         public Size MainViewSize { get; private set; }
 
+        public IToastService _toastService { get; private set; }
+
         #endregion
 
         #region События
@@ -390,6 +392,21 @@ namespace EyetrackerGlasses
             }
         }
 
+        public void RegisterToastService(IToastService service)
+        {
+            _toastService = service;
+        }
+
+        public async void ShowToastAsync(string message, 
+                                         TimeSpan? duration = null, 
+                                         ToastDirection? direction = null)
+        {
+            if (_toastService != null)
+            {
+                _toastService.Show(message, duration, direction);
+
+            }
+        }
         #endregion
 
         #region Жизненный цикл

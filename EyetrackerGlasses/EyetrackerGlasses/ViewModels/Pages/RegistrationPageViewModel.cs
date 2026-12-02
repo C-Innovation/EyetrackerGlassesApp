@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Documents;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using EyetrackerGlasses.Core;
@@ -28,7 +29,8 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
     {
         None,
         Registration,
-        Display
+        Display,
+        Calibration
     }
 
     private const double ReferenceVideoWidth = 640;
@@ -135,6 +137,35 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
         }
     }
 
+    private string _BatteryLeftText = "N/A";
+
+    public string BatteryLeftText
+    {
+        get => _BatteryLeftText;
+        set
+        {
+            if (_BatteryLeftText != value)
+            {
+                _BatteryLeftText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private string _SdUsageText = "N/A";
+
+    public string SdUsageText
+    {
+        get => _SdUsageText;
+        set
+        {
+            if (_SdUsageText != value)
+            {
+                _SdUsageText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     #endregion
 
@@ -154,7 +185,7 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
         EyesCentersShowCommand = new AsyncRelayParameterizedCommand(EyesCentersShowCommandActionAsync);
         TargetsCentersShowCommand = new AsyncRelayParameterizedCommand(TargetsCentersShowCommandActionAsync);
         ConnectToRegistratorCommand = new AsyncRelayCommand(ConnectToRegistratorCommandActionAsync);
-
+        StartCalibrationCommand = new AsyncRelayCommand(StartCalibrationCommandActionAsync);
 
         _SceneCustomMNN = new List<MnnInferenceEngine>();
         _Devices = AppConfig.GetInstance().Devices;
@@ -194,6 +225,7 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
     public ICommand EyesCentersShowCommand { get; }
     public ICommand TargetsCentersShowCommand { get; }
     public ICommand ConnectToRegistratorCommand { get; }
+    public ICommand StartCalibrationCommand { get; }
 
     private void SetMenu(SettingsMenu menu)
     {
@@ -308,7 +340,10 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
     {
         if (_disposed || IsAwaitScreenVisible || _connectedLslStreams is not { } streams ||
             _EyeTrackerRpcClient is not { } client)
+        {
+            AppConfig.GetInstance().ShowToastAsync(AppResources.GetString("RegistrationPageToastNoConnectionText", string.Empty));
             return;
+        }
 
         bool starting = IsRegistrationStoped;
         IsAwaitScreenVisible = true;
@@ -385,6 +420,11 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
                 IsAwaitScreenVisible = false;
             }
         }
+    }
+
+    private async Task StartCalibrationCommandActionAsync()
+    {
+        throw new NotImplementedException();
     }
 
     private async Task EyesCentersShowCommandActionAsync(object? obj)
@@ -662,6 +702,18 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
         await IoC.UI.ShowMessageAsync(text, "OK");
 
         
+    }
+
+    private async void ShowToastAsync(string? message)
+    {
+        Toast toast = new Toast()
+        {
+            Text = message,
+            FontSize = 18,
+            Foreground = (IBrush?)AppResources.GetResource("Theme_ForegroundMainBrush"),
+            Direction = ToastDirection.Bottom,
+        };
+        await toast.ShowAsync();
     }
 
     private async void TestLoad()

@@ -32,5 +32,10 @@
 			<local:PageHost CurrentPage="{Binding ApplicationViewModel.CurrentPage, Source={x:Static vm:ViewModelLocator.Instance}}"
 							CurrentPageViewModel="{Binding ApplicationViewModel.CurrentPageViewModel, Source={x:Static vm:ViewModelLocator.Instance}}" />
 		</dialogs:ReactiveDialogHost>
+
+		<local:Toast x:Name="Toast"
+            FontSize="18"
+            Background="{DynamicResource Theme_ForegroundMainBrush}"
+			Foreground="{DynamicResource Theme_BackgroundMainBrush}"/>
 	</Grid>
 </UserControl>

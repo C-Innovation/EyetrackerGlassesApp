@@ -68,6 +68,8 @@
 
 	<system:String x:Key="RegistrationPageDialogUnableToConnectText">Не удалось выполнить подключение к регистратору.</system:String>
 
+	<system:String x:Key="RegistrationPageToastNoConnectionText">Нет активного подключения.</system:String>
+
 	<!-- Await screen texts -->
 	<system:String x:Key="RegistrationAwaitConnectionText">Подключение к регистратору...</system:String>
 	<system:String x:Key="RegistrationAwaitRegistrationStatusText">Получение состояния регистрации...</system:String>

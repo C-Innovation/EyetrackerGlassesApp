@@ -68,7 +68,7 @@
 
 	<system:String x:Key="RegistrationPageDialogUnableToConnectText">Failed to connect to the recorder.</system:String>
 
-	
+	<system:String x:Key="RegistrationPageToastNoConnectionText">No active connectoin.</system:String>
 
 	<!-- Await screen texts -->
 	<system:String x:Key="RegistrationAwaitConnectionText">Connecting to the logger...</system:String>

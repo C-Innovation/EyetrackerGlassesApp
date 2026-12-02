@@ -31,7 +31,8 @@
 
 		<!-- Содержимое страницы: замените своим -->
 		<Grid Grid.Row="1"
-			  Grid.Column="1"
+			  Grid.Column="0"
+			  Grid.ColumnSpan="3"
 			 ColumnDefinitions="Auto,Auto"
 			 RowDefinitions="Auto,Auto"
 					VerticalAlignment="Center"
@@ -56,18 +57,19 @@
                                        Width="170"
 									   Header="{DynamicResource MainMenuRegistrationHeaderText}"
 									   Command="{Binding GoToRegistrationPageCommand}"/>
+			
 			<local:MainMenuItemControl Grid.Row="0" Grid.Column="1" 
-									   Icon="fa-solid fa-photo-film" 
-									   Height="200"
-                                       Width="170"
-									   Header="{DynamicResource MainMenuPlayerHeaderText}"
-									   Command="{Binding GoToViewerPageCommand}"/>
-			<local:MainMenuItemControl Grid.Row="1" Grid.Column="0" 
 									   Icon="fa-solid fa-microchip" 
 									   Height="200"
                                        Width="170"
 									   Header="{DynamicResource MainMenuDevicesHeaderText}"
 									   Command="{Binding GoToDevicesPageCommand}"/>
+			<local:MainMenuItemControl Grid.Row="1" Grid.Column="0" 
+									   Icon="fa-solid fa-photo-film" 
+									   Height="200"
+                                       Width="170"
+									   Header="{DynamicResource MainMenuPlayerHeaderText}"
+									   Command="{Binding GoToViewerPageCommand}"/>
 			<!--<Button Classes="Regular"
 					HorizontalAlignment="Center"
 					Content="{DynamicResource ShowDialogText}"

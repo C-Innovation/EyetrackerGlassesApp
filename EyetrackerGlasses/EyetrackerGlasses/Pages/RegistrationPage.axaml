@@ -2,6 +2,7 @@
                 xmlns="https://github.com/avaloniaui"
                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                 xmlns:local="clr-namespace:EyetrackerGlasses"
+                xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
                 xmlns:vm="clr-namespace:EyetrackerGlasses.ViewModels"
                 xmlns:converters="clr-namespace:EyetrackerGlasses.ValueConverters"
                 x:Class="EyetrackerGlasses.RegistrationPage"
@@ -113,7 +114,15 @@
                         </ControlTemplate>
                     </Button.Template>
                 </Button>
-                <TextBlock Grid.Column="1"
+
+                <!--<TextBlock Grid.Column="1"
+					   Text="{DynamicResource RegistrationPageHeaderText}"
+					   FontSize="{StaticResource FontSizeXLarge}"
+					   FontWeight="Bold"
+					   VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+					   Foreground="{DynamicResource Theme_ForegroundMainBrush}" />-->
+                <local:MarqueeTextBlock  Grid.Column="1"
 					   Text="{DynamicResource RegistrationPageHeaderText}"
 					   FontSize="{StaticResource FontSizeXLarge}"
 					   FontWeight="Bold"
@@ -171,29 +180,16 @@
                     </Border>
 
                     <Grid x:Name="RegistrationControlsGrid" Grid.Row="2"
-                          RowDefinitions="Auto" ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="0" >
-                        <Button Classes="IconGrowButton"
-                                Grid.Column="0"
-                                Width="50"
-                                Height="50"
-                                Content="{Binding Path=IsRegistrationStoped, 
-                                                  Converter={StaticResource BooleanToPlayStopConverter},
-                                                  ConverterParameter={x:Static converters:PlayStopConverterParameterType.Content}}"
-                                Foreground="{Binding Path=IsRegistrationStoped, 
-                                                     Converter={StaticResource BooleanToPlayStopConverter},
-                                                     ConverterParameter={x:Static converters:PlayStopConverterParameterType.Foreground}}"
-                                ToolTip.Tip="{Binding Path=IsRegistrationStoped, 
-                                                      Converter={StaticResource BooleanToPlayStopConverter},
-                                                      ConverterParameter={x:Static converters:PlayStopConverterParameterType.ToolTip}}"
-                                Command="{Binding StartStopRegistrationCommand}"/>
-
-                        <Button Classes="IconGrowButton"
-                                Grid.Column="1"
-                                Width="50"
-                                Height="50"
-                                Content="{StaticResource FA_CrosshairsIcon}"/>
-
-                        <ComboBox Grid.Column="2"
+                          RowDefinitions="Auto,Auto" 
+                          ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" 
+                          ColumnSpacing="0" 
+                          HorizontalAlignment="Center">
+                        <StackPanel Grid.Column="0"
+                                    Grid.Row="0" 
+                                    Grid.ColumnSpan="5"
+                                    HorizontalAlignment="Center"
+                                    Orientation="Horizontal">
+                            <ComboBox 
                                     Foreground="{DynamicResource Theme_ForegroundMainBrush}"
                                     FontSize="{StaticResource FontSizeLarge}"
                                     FontWeight="Bold" 
@@ -202,14 +198,77 @@
                                     SelectedIndex="{Binding DeviceSelectedIndex, Mode=TwoWay}"
                                     Width="170"/>
 
+                            <Button Classes="IconGrowButton"
+                                    Width="50"
+                                    Height="50"
+                                    Content="{StaticResource FA_SquareUpRightIcon}"
+                                    ToolTip.Tip="{DynamicResource RegistrationPageConnectToRegistratorText}"
+                                    Command="{Binding ConnectToRegistratorCommand}"/>
+                        </StackPanel>
+                          
+                          
                         <Button Classes="IconGrowButton"
-                                Grid.Column="3"
+                            Grid.Column="0"
+                            Grid.Row="1"
+                            Width="50"
+                            Height="50"
+                            Content="{Binding Path=IsRegistrationStoped, 
+                                                Converter={StaticResource BooleanToPlayStopConverter},
+                                                ConverterParameter={x:Static converters:PlayStopConverterParameterType.Content}}"
+                            Foreground="{Binding Path=IsRegistrationStoped, 
+                                                    Converter={StaticResource BooleanToPlayStopConverter},
+                                                    ConverterParameter={x:Static converters:PlayStopConverterParameterType.Foreground}}"
+                            ToolTip.Tip="{Binding Path=IsRegistrationStoped, 
+                                                    Converter={StaticResource BooleanToPlayStopConverter},
+                                                    ConverterParameter={x:Static converters:PlayStopConverterParameterType.ToolTip}}"
+                            Command="{Binding StartStopRegistrationCommand}"/>
+
+                        <Button Classes="IconGrowButton"
+                                Grid.Column="1"
+                                Grid.Row="1"
                                 Width="50"
                                 Height="50"
-                                Content="{StaticResource FA_SquareUpRightIcon}"
-                                ToolTip.Tip="{DynamicResource RegistrationPageConnectToRegistratorText}"
-                                Command="{Binding ConnectToRegistratorCommand}"/>
+                                Content="{StaticResource FA_CrosshairsIcon}"
+                                Command="{Binding StartCalibrationCommand}"/>
 
+                        <Border Grid.Row="1"
+                                Grid.Column="2"
+                                BorderThickness="2"
+                                CornerRadius="5"
+                                BorderBrush="{DynamicResource Theme_ForegroundMainBrush}"
+                                Width="110"
+                                Margin="5 0 0 0">
+                            <StackPanel Orientation="Horizontal">
+                                <i:Icon Value="fa-solid fa-battery-three-quarters"
+                                        Foreground="{DynamicResource Theme_ForegroundMainBrush}"
+                                        FontSize="{StaticResource FontSizeXXLarge}"
+                                        Margin="3"/>
+                                <TextBlock Foreground="{DynamicResource Theme_ForegroundMainBrush}"
+                                           FontSize="{StaticResource FontSizeLarge}" 
+                                           VerticalAlignment="Center"
+                                           Text="{Binding BatteryLeftText}"/>
+                            </StackPanel>
+                            
+                        </Border>
+                        <Border Grid.Row="1"
+                                Grid.Column="3"
+                                BorderThickness="2"
+                                CornerRadius="5"
+                                BorderBrush="{DynamicResource Theme_ForegroundMainBrush}"
+                                Width="110"
+                                Margin="5 0 0 0">
+                            <StackPanel Orientation="Horizontal">
+                                <i:Icon Value="fa-solid fa-sd-card"
+                                        Foreground="{DynamicResource Theme_ForegroundMainBrush}"
+                                        FontSize="{StaticResource FontSizeXXLarge}"
+                                        Margin="3"/>
+                                <TextBlock Foreground="{DynamicResource Theme_ForegroundMainBrush}"
+                                           FontSize="{StaticResource FontSizeLarge}" 
+                                           VerticalAlignment="Center"
+                                           Text="{Binding SdUsageText}"/>
+                            </StackPanel>
+                            
+                        </Border>
                                 
                     </Grid>
                 </Grid>

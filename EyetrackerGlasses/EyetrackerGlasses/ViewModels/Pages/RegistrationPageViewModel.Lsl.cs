@@ -89,7 +89,12 @@ public sealed partial class RegistrationPageViewModel
                 receiver.RunUntilStoppedAsync(token),
                 PollFramesAsync(synchronizer, sceneAnalysis, token),
                 ReadSamplesAsync(statuses.Reader, sample =>
-                    SetProperty(ref _lastLslStatus, sample, nameof(LastLslStatus)), token),
+                {
+                    SetProperty(ref _lastLslStatus, sample, nameof(LastLslStatus));
+                    BatteryLeftText = $"{_lastLslStatus?.Value.BatteryPercent}%";
+                    SdUsageText = $"{_lastLslStatus?.Value.SdUsagePercent}%";
+
+                }, token),
                 ReadSamplesAsync(events.Reader, sample =>
                 {
                     _lastLslEvent = sample;

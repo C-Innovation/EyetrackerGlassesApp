@@ -13,6 +13,17 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         SizeChanged += MainView_SizeChanged;
+        ToastService toastService = new ToastService();
+        toastService.Attach(Toast); // Toast — x:Name из AXAML
+        AppConfig.GetInstance().RegisterToastService(toastService);
+    }
+
+    public MainView(ToastService toastService) : this()
+    {
+        InitializeComponent();
+        SizeChanged += MainView_SizeChanged;
+        toastService.Attach(Toast); // Toast — x:Name из AXAML
+        AppConfig.GetInstance().RegisterToastService(toastService);
     }
 
     /// <inheritdoc />
