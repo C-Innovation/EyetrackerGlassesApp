@@ -26,6 +26,7 @@
 	<system:String x:Key="SaveText">Сохранить</system:String>
 	<system:String x:Key="AddText">Добавить</system:String>
 	<system:String x:Key="RemoveText">Удалить</system:String>
+	<system:String x:Key="EditText">Редактировать</system:String>
 	<system:String x:Key="BackText">Назад</system:String>
 	<system:String x:Key="RefreshText">Обновить</system:String>
 	<system:String x:Key="CloseText">Закрыть</system:String>
@@ -76,6 +77,16 @@
 	<system:String x:Key="RegistrationAwaitRegistratorInfoText">Получение данных о регистраторе...</system:String>
 	<system:String x:Key="RegistrationAwaitStartRegistrationText">Запуск регистрации...</system:String>
 	<system:String x:Key="RegistrationAwaitStopRegistrationText">Остановка регистрации...</system:String>
+
+
+	<!-- Device manager page texts -->
+	<system:String x:Key="DeviceManagerPageHeaderText">Менеджер устройств</system:String>
+	<system:String x:Key="DeviceManagerPageDevicesListText">Мои устройства:</system:String>
+	
+	<system:String x:Key="DeviceManagerAddDevDialogHostnameText">Имя хоста:</system:String>
+	<system:String x:Key="DeviceManagerAddDevDialogGroupText">Имя группы LSL:</system:String>
+	<system:String x:Key="DeviceManagerAddDevDialogUserText">Имя пользователя LSL:</system:String>
+	<system:String x:Key="DeviceManagerAddDevDialogAiModelsText">Модели:</system:String>
 
 
 </ResourceDictionary>

@@ -60,4 +60,10 @@
     <Folder Include="Helpers\AI\YoloUtils\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Update="Controls\AppControls\AiModelNameItem.axaml.cs">
+      <DependentUpon>AiModelNameItem.axaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
 </Project>

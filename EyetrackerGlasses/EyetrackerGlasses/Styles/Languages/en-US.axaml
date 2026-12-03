@@ -28,6 +28,7 @@
 	<system:String x:Key="SaveText">Save</system:String>
 	<system:String x:Key="AddText">Add</system:String>
 	<system:String x:Key="RemoveText">Remove</system:String>
+	<system:String x:Key="EditText">Edit</system:String>
 	<system:String x:Key="BackText">Back</system:String>
 	<system:String x:Key="RefreshText">Refresh</system:String>
 	<system:String x:Key="CloseText">Close</system:String>
@@ -76,4 +77,13 @@
 	<system:String x:Key="RegistrationAwaitRegistratorInfoText">Retrieving logger data...</system:String>
 	<system:String x:Key="RegistrationAwaitStartRegistrationText">Starting logging...</system:String>
 	<system:String x:Key="RegistrationAwaitStopRegistrationText">Stopping logging...</system:String>
+
+	<!-- Device manager page texts -->
+	<system:String x:Key="DeviceManagerPageHeaderText">Device manager</system:String>
+	<system:String x:Key="DeviceManagerPageDevicesListText">My devices:</system:String>
+
+	<system:String x:Key="DeviceManagerAddDevDialogHostnameText">Hostname:</system:String>
+	<system:String x:Key="DeviceManagerAddDevDialogGroupText">Group name LSL:</system:String>
+	<system:String x:Key="DeviceManagerAddDevDialogUserText">User name LSL:</system:String>
+	<system:String x:Key="DeviceManagerAddDevDialogAiModelsText">AI models:</system:String>
 </ResourceDictionary>

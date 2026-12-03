@@ -24,5 +24,10 @@
         /// Страница регистрации данных.
         /// </summary>
         Registation = 2,
+
+        /// <summary>
+        /// 
+        /// </summary>
+        DeviceManager = 3,
     }
 }

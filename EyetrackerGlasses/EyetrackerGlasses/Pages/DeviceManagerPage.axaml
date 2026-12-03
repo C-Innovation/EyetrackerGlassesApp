@@ -1,0 +1,121 @@
+<local:BasePage x:TypeArguments="vm:DeviceManagerPageViewModel"
+                xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="clr-namespace:EyetrackerGlasses"
+                xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+                xmlns:vm="clr-namespace:EyetrackerGlasses.ViewModels"
+                xmlns:converters="clr-namespace:EyetrackerGlasses.ValueConverters"
+                x:Class="EyetrackerGlasses.DeviceManagerPage"
+                x:DataType="vm:DeviceManagerPageViewModel">
+<local:BasePage.Resources>
+        <converters:DrawerOffsetConverter x:Key="DrawerOffset" />
+        <converters:VideoHeightConverter x:Key="VideoHeight" />
+        <converters:VideoWidthConverter x:Key="VideoWidth" />
+        <converters:BooleanToFaIconPlayStopConverter x:Key="BooleanToPlayStopConverter" />
+    </local:BasePage.Resources>
+
+    <local:BasePage.Styles>
+        <Style Selector="Border.video">
+            <Setter Property="Background" Value="#11151A" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Grid.singleView Border.video">
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="ScrollViewer.registrationContent">
+            <Setter Property="Margin" Value="12,4,12,12" />
+        </Style>
+        <Style Selector="Grid.singleView ScrollViewer.registrationContent">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Border.settingsDrawer">
+            <Setter Property="MaxWidth" Value="420" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Background" Value="{DynamicResource Theme_BackgroundMainBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme_BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.22" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.settingsDrawer.open">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Grid.singleView Border.settingsDrawer">
+            <Setter Property="MaxWidth" Value="Infinity" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+    </local:BasePage.Styles>
+
+    <Grid x:Name="PageLayout"  ClipToBounds="True">
+        
+        <Grid RowDefinitions="Auto,*" >
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="12" ColumnSpacing="12">
+                <Button VerticalAlignment="Top"
+                        Classes="IconGrowButton" Width="42" Height="42"
+                        Content="fa-regular fa-house"
+                        ToolTip.Tip="{DynamicResource RegistrationHomeText}"
+                        AutomationProperties.Name="{DynamicResource RegistrationHomeText}"
+                        Command="{Binding GoHomeCommand}">
+                    <Button.Template>
+                        <ControlTemplate>
+                            <Border Background="{TemplateBinding Background}">
+                                <!-- The installed Font Awesome Free provider has no regular house glyph. -->
+                                <Viewbox Width="22" Height="22">
+                                    <Path Data="M 2,10 L 12,2 22,10 M 5,8 L 5,21 10,21 10,14 14,14 14,21 19,21 19,8"
+                                          Stroke="{TemplateBinding Foreground}" StrokeThickness="2"
+                                          StrokeLineCap="Round" StrokeJoin="Round" />
+                                </Viewbox>
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <!--<TextBlock Grid.Column="1"
+					   Text="{DynamicResource RegistrationPageHeaderText}"
+					   FontSize="{StaticResource FontSizeXLarge}"
+					   FontWeight="Bold"
+					   VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+					   Foreground="{DynamicResource Theme_ForegroundMainBrush}" />-->
+                <local:MarqueeTextBlock  Grid.Column="1"
+					   Text="{DynamicResource DeviceManagerPageHeaderText}"
+					   FontSize="{StaticResource FontSizeXLarge}"
+					   FontWeight="Bold"
+					   VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+					   Foreground="{DynamicResource Theme_ForegroundMainBrush}" />
+
+                       <Button Grid.Column="2" Classes="IconGrowButton" Width="42" Height="42"
+                               Content="{StaticResource FA_PlusIcon}"
+                               ToolTip.Tip="{DynamicResource AddText}"
+                               AutomationProperties.Name="{DynamicResource RegistrationDisplaySettingsText}"
+                               Command="{Binding AddDeviceCommand}" />
+                
+            </Grid>
+
+            <Grid Grid.Row="1" 
+                  ColumnDefinitions="*" 
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" 
+                  Margin="0 20 0 0">
+                  <TextBlock Grid.Row="0"
+                             Foreground="{DynamicResource Theme_ForegroundMainBrush}"
+                             FontSize="{StaticResource FontSizeRegular}"
+                             FontWeight="Bold"
+                             Text="{DynamicResource DeviceManagerPageDevicesListText}" 
+                             Margin="20 0 0 0"
+                             VerticalAlignment="Center"/>
+                <local:EgDeviceList Grid.Row="1"
+                    Width="250"
+                    HorizontalAlignment="Left"
+                                    RemoveCommand="{Binding RemoveCommand}"
+                                    EditCommand="{Binding EditCommand}"
+                                    DevicesList="{Binding EgDevices}" />
+            </Grid>
+        </Grid>
+    </Grid>
+</local:BasePage>

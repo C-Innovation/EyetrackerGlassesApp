@@ -357,6 +357,8 @@ namespace EyetrackerGlasses
             return _devicesStore?.Write(Devices) ?? false;
         }
 
+
+
         public void AddTestDevelopDevice()
         {
             if(Devices.Devices.Count == 0)
