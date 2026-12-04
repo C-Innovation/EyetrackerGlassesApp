@@ -23,6 +23,8 @@ using TrtDetector.Visualization;
 
 namespace EyetrackerGlasses.ViewModels;
 
+public sealed record RegistrationWorkspacePanel(string Title, object Content);
+
 public sealed partial class RegistrationPageViewModel : ViewModelBase
 {
     private enum SettingsMenu
@@ -33,13 +35,16 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
         Calibration
     }
 
+    private const double WideWorkspaceWidth = 1000;
     private const double ReferenceVideoWidth = 640;
     private const double SceneStandardHeight = 480;
     private const double SceneWideHeight = 352;
     private const double SceneFormatThreshold = (SceneStandardHeight + SceneWideHeight) / (2 * ReferenceVideoWidth);
 
     private SettingsMenu _menu;
-    private double _sceneHeightRatio = SceneStandardHeight / ReferenceVideoWidth;
+    private bool _isWideLayout;
+    private RegistrationWorkspacePanel? _selectedWorkspacePanel;
+    private double _sceneReferenceHeight = SceneStandardHeight;
     private WriteableBitmap? _eyesImage;
     private WriteableBitmap? _sceneImage;
     private bool _disposed;
@@ -113,6 +118,7 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
             {
                 _ActiveDeviceName = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(HasActiveDevice));
             }
         }
     }
@@ -177,6 +183,20 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
     {
         IsSingleView = Application.Current?.ApplicationLifetime
             is ISingleViewApplicationLifetime or IActivityApplicationLifetime;
+        var videoPanel = new RegistrationWorkspacePanel(AppResources.GetString("RegistrationVideoText", "Video"), this);
+        WorkspacePanels.Add(videoPanel);
+        SelectedWorkspacePanel = videoPanel;
+        WorkspacePanels.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasAdditionalWorkspacePanels));
+            // Restore selection after the selector processes the collection change.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (SelectedWorkspacePanel is not { } panel || !WorkspacePanels.Contains(panel))
+                    SelectedWorkspacePanel = WorkspacePanels.FirstOrDefault();
+            });
+        };
+
         GoHomeCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.Main));
         ShowRegistrationSettingsCommand = new RelayCommand(() => SetMenu(SettingsMenu.Registration));
         ShowDisplaySettingsCommand = new RelayCommand(() => SetMenu(SettingsMenu.Display));
@@ -208,9 +228,30 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
     
 
     public bool IsSingleView { get; }
-    public double MinimumVideoWidth => IsSingleView ? 0 : ReferenceVideoWidth / 2;
-    public double EyesHeightRatio => 200 / ReferenceVideoWidth;
-    public double SceneHeightRatio => _sceneHeightRatio;
+    public bool IsWideLayout => _isWideLayout;
+    public bool HasActiveDevice => !string.IsNullOrEmpty(ActiveDeviceName);
+    public bool IsVideoWorkspaceSelected => ReferenceEquals(SelectedWorkspacePanel?.Content, this);
+    public double SceneReferenceHeight => _sceneReferenceHeight;
+    public ObservableCollection<RegistrationWorkspacePanel> WorkspacePanels { get; } = [];
+    public bool HasAdditionalWorkspacePanels => WorkspacePanels.Count > 1;
+
+    public RegistrationWorkspacePanel? SelectedWorkspacePanel
+    {
+        get => _selectedWorkspacePanel;
+        set
+        {
+            if (SetProperty(ref _selectedWorkspacePanel, value))
+                OnPropertyChanged(nameof(IsVideoWorkspaceSelected));
+        }
+    }
+
+    internal void UpdateWorkspaceLayout(double width, double height)
+    {
+        SetProperty(ref _isWideLayout, width >= WideWorkspaceWidth && (!IsSingleView || width > height),
+            nameof(IsWideLayout));
+    }
+
+
     public bool IsRegistrationSettingsOpen => _menu == SettingsMenu.Registration;
     public bool IsDisplaySettingsOpen => _menu == SettingsMenu.Display;
     public bool IsSettingsOpen => _menu != SettingsMenu.None;
@@ -271,7 +312,7 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
                 var size = sceneImage.PixelSize;
                 double height = (double)size.Height / size.Width <= SceneFormatThreshold
                     ? SceneWideHeight : SceneStandardHeight;
-                SetProperty(ref _sceneHeightRatio, height / ReferenceVideoWidth, nameof(SceneHeightRatio));
+                SetProperty(ref _sceneReferenceHeight, height, nameof(SceneReferenceHeight));
             }
 
             if (!ReferenceEquals(previousEyes, eyesImage))
@@ -329,7 +370,7 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
                 var size = sceneImage.PixelSize;
                 double height = (double)size.Height / size.Width <= SceneFormatThreshold
                     ? SceneWideHeight : SceneStandardHeight;
-                SetProperty(ref _sceneHeightRatio, height / ReferenceVideoWidth, nameof(SceneHeightRatio));
+                SetProperty(ref _sceneReferenceHeight, height, nameof(SceneReferenceHeight));
             }
 
             ReplaceImage(ref _sceneImage, sceneImage, nameof(SceneImage));
@@ -338,7 +379,8 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
 
     private async Task StartStopRegistrationCommandAction()
     {
-        if (_disposed || IsAwaitScreenVisible || _connectedLslStreams is not { } streams ||
+        if (_disposed || IsRpcBlocked || _reconcilingRegistration || IsAwaitScreenVisible ||
+            _connectedLslStreams is not { } streams ||
             _EyeTrackerRpcClient is not { } client)
         {
             AppConfig.GetInstance().ShowToastAsync(AppResources.GetString("RegistrationPageToastNoConnectionText", string.Empty));
@@ -346,6 +388,10 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
         }
 
         bool starting = IsRegistrationStoped;
+        using var commandStop = new CancellationTokenSource();
+        _rpcCommandStop = commandStop;
+        var token = commandStop.Token;
+        _registrationCommandVersion++;
         IsAwaitScreenVisible = true;
         AwaitScreenText = AppResources.GetString(starting
             ? "RegistrationAwaitStartRegistrationText" : "RegistrationAwaitStopRegistrationText", string.Empty);
@@ -355,20 +401,21 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
             if (starting)
             {
                 await StopLslAsync();
-                if (_disposed)
+                if (_disposed || token.IsCancellationRequested)
                     return;
 
                 // The recorder can restart its RPC server after StopExamination.
                 if (_recorderRestartPending)
                 {
                     await client.DisconnectAsync();
-                    await client.WaitForServerAsync(RecorderRestartTimeout);
+                    await client.WaitForServerAsync(RecorderRestartTimeout, cancellationToken: token);
                 }
-                if (_disposed)
+                if (_disposed || token.IsCancellationRequested)
                     return;
 
                 // The device publishes its acquisition streams after StartExamination.
-                result = await client.StartExaminationAsync("");
+                result = await client.StartExaminationAsync("", token);
+                token.ThrowIfCancellationRequested();
                 if (result == RpcReturnCode.DriverError)
                     _recorderRestartPending = true;
                 if (result == RpcReturnCode.Success && !_disposed)
@@ -380,15 +427,16 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
             }
             else
             {
-                // Close all local inlets before asking the device to remove its outlets.
+                // Close the recording inlets before asking the device to stop registration.
                 await StopLslAsync();
-                if (_disposed)
+                if (_disposed || token.IsCancellationRequested)
                     return;
 
                 bool stopped = false;
                 try
                 {
-                    result = await client.StopExaminationAsync();
+                    result = await client.StopExaminationAsync(token);
+                    token.ThrowIfCancellationRequested();
                     stopped = result == RpcReturnCode.Success;
                     if (stopped && !_disposed)
                     {
@@ -399,7 +447,7 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
                 }
                 finally
                 {
-                    if (!stopped && !_disposed)
+                    if (!stopped && !_disposed && !token.IsCancellationRequested)
                         StartLsl(streams);
                 }
             }
@@ -407,13 +455,17 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
             if (result != RpcReturnCode.Success && !_disposed)
                 await ShowErrorDialog(result.ToString());
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
         catch (RpcException error)
         {
-            if (!_disposed)
+            if (!_disposed && !IsRpcBlocked)
                 await ShowErrorDialog(error.Message);
         }
         finally
         {
+            _rpcCommandStop = null;
             if (!_disposed)
             {
                 AwaitScreenText = string.Empty;
@@ -424,6 +476,8 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
 
     private async Task StartCalibrationCommandActionAsync()
     {
+        if (IsRpcBlocked)
+            return;
         throw new NotImplementedException();
     }
 
@@ -469,18 +523,21 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
 
     private async Task ConnectToRegistratorCommandActionAsync()
     {
-        if (_disposed || IsAwaitScreenVisible || (uint)DeviceSelectedIndex >= (uint)_Devices.Devices.Count)
+        if (_disposed || IsRpcBlocked || _reconcilingRegistration || IsAwaitScreenVisible ||
+            (uint)DeviceSelectedIndex >= (uint)_Devices.Devices.Count)
             return;
 
         var device = _Devices.Devices[DeviceSelectedIndex];
         var streams = GlassesLslStreams.ForDevice(device.GroupLSL, device.UserLSL) with { PeerAddress = device.HostName };
-        ActiveDeviceName = device.HostName;
+        _connecting = true;
         IsAwaitScreenVisible = true;
         AwaitScreenText = AppResources.GetString("RegistrationAwaitConnectionText", string.Empty);
         EyeTrackerRpcClient? pendingClient = null;
         try
         {
             int res = await ScanLslAsync(streams);
+            if (_disposed)
+                return;
             if(res < 2)
             {
                 if (!_disposed)
@@ -500,43 +557,35 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
             if (_disposed)
                 return;
 
-            AwaitScreenText = AppResources.GetString("RegistrationAwaitRegistrationStatusText", string.Empty);
-            var registrationState = await pendingClient.GetExaminationStateAsync();
-            if (_disposed || registrationState is null)
-                return;
-            if (registrationState.ReturnCode != RpcReturnCode.Success)
-            {
-                await ShowErrorDialog(registrationState.ReturnCode.ToString());
-                return;
-            }
-
-            await StopLslAsync();
+            CancelConnectionMonitoring();
+            await Task.WhenAll(StopLslAsync(), StopStatusLslAsync());
             if (_disposed)
                 return;
 
             _EyeTrackerRpcClient?.Dispose();
-            _EyeTrackerRpcClient = pendingClient;
+            var client = pendingClient;
+            _EyeTrackerRpcClient = client;
             pendingClient = null;
             _connectedLslStreams = streams;
             _recorderRestartPending = false;
             ActiveDeviceName = device.HostName;
-            IsRegistrationStoped = !registrationState.IsRunning;
+            IsRegistrationStoped = true;
+            StartStatusLsl(streams);
+            StartConnectionMonitoring(client, streams);
+            AwaitScreenText = AppResources.GetString("RegistrationAwaitRegistrationStatusText", string.Empty);
+            var registrationState = await ReadRegistrationStateAsync(client, _connectionMonitor!.Token);
+            if (_disposed)
+                return;
 
-            if (registrationState.IsRunning)
+            await LoadModelsAsync(device.HostName);
+            if (registrationState?.ReturnCode == RpcReturnCode.Success && registrationState.IsRunning)
             {
-                int lslStreamCount = await ScanLslAsync(streams);
-                System.Diagnostics.Trace.WriteLine(
-                    $"LSL Status/Event for {device.HostName}: {lslStreamCount}/2 streams found.");
-                if (_disposed)
-                    return;
-
                 StartLsl(streams);
-                if (lslStreamCount < 2)
-                    await ShowErrorDialog(AppResources.GetString("RegistrationPageDialogUnableToConnectText", string.Empty));
+                IsRegistrationStoped = false;
             }
-
-            if (!_disposed)
-                LoadModels(device.HostName);
+        }
+        catch (OperationCanceledException) when (_disposed)
+        {
         }
         catch (RpcException error)
         {
@@ -545,6 +594,7 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
         }
         finally
         {
+            _connecting = false;
             pendingClient?.Dispose();
             if (!_disposed)
             {
@@ -559,7 +609,9 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
         if (disposing)
         {
             _disposed = true;
-            Task stopped = StopLslAsync();
+            CancelConnectionMonitoring();
+            _rpcCommandStop?.Cancel();
+            Task stopped = Task.WhenAll(StopLslAsync(), StopStatusLslAsync());
             _ = DisposeModelsAfterStopAsync(stopped);
             _EyeTrackerRpcClient?.Dispose();
             ReplaceImage(ref _eyesImage, null, nameof(EyesImage));
@@ -583,79 +635,89 @@ public sealed partial class RegistrationPageViewModel : ViewModelBase
             previous?.Dispose();
     }
 
-    private void LoadModels(string glassesHostname = "")
+    private async Task LoadModelsAsync(string glassesHostname = "")
     {
         string directory = AppConfig.GetInstance().AiDirectoryPath;
         string eyesModel = Path.Combine(directory, "gaze_detector_v5_nano_mono_yolov26_b1.mnn");
         var eyesSpec = new ModelSpec(Channels: 1, Height: 224, Width: 640, NumClasses: 2, FixedBatch: 1);
         var eyesEngine = new MnnInferenceEngine(eyesModel, eyesSpec);
         var sceneModels = new List<MnnInferenceEngine>();
-        try
+        await Task.Run(() =>
         {
-            if (!string.IsNullOrEmpty(glassesHostname))
+            try
             {
-                foreach (string model in _Devices.Devices[DeviceSelectedIndex].AiModels)
+                if (!string.IsNullOrEmpty(glassesHostname))
                 {
-                    string modelPath = Path.Combine(directory, model);
-                    string modelPathConf = modelPath + ".xml";
-                    if (!File.Exists(modelPath) || !File.Exists(modelPathConf))
-                        continue;
+                    foreach (string model in _Devices.Devices[DeviceSelectedIndex].AiModels)
+                    {
+                        string modelPath = Path.Combine(directory, model);
+                        string modelPathConf = modelPath + ".xml";
+                        if (!File.Exists(modelPath) || !File.Exists(modelPathConf))
+                            continue;
 
-                    var parameters = XmlSerialization.Deserialize<AiModelParams>(modelPathConf);
-                    var spec = new ModelSpec(Channels: parameters.Channels, Height: parameters.Height,
-                        Width: parameters.Width, NumClasses: parameters.NumClasses, FixedBatch: 1);
-                    sceneModels.Add(new MnnInferenceEngine(modelPath, spec));
+                        var parameters = XmlSerialization.Deserialize<AiModelParams>(modelPathConf);
+                        var spec = new ModelSpec(Channels: parameters.Channels, Height: parameters.Height,
+                            Width: parameters.Width, NumClasses: parameters.NumClasses, FixedBatch: 1);
+                        sceneModels.Add(new MnnInferenceEngine(modelPath, spec));
+                    }
                 }
             }
-        }
-        catch
-        {
-            eyesEngine.Dispose();
-            foreach (var model in sceneModels)
-                model.Dispose();
-            throw;
-        }
+            catch
+            {
+                eyesEngine.Dispose();
+                foreach (var model in sceneModels)
+                    model.Dispose();
+                throw;
+            }
 
-        Interlocked.Exchange(ref _EyesMNN, eyesEngine)?.Dispose();
-        foreach (var model in Interlocked.Exchange(ref _SceneCustomMNN, sceneModels))
-            model.Dispose();
-        IoC.Logger.Log($"MNN initialized: {Path.GetFileName(eyesModel)} and {sceneModels.Count} scene models.",
-            EyetrackerGlasses.Core.LogLevel.Success);
+            Interlocked.Exchange(ref _EyesMNN, eyesEngine)?.Dispose();
+            foreach (var model in Interlocked.Exchange(ref _SceneCustomMNN, sceneModels))
+                model.Dispose();
+            IoC.Logger.Log($"MNN initialized: {Path.GetFileName(eyesModel)} and {sceneModels.Count} scene models.",
+                EyetrackerGlasses.Core.LogLevel.Success);
+        });
     }
 
-    private static async Task<int> ScanLslAsync(GlassesLslStreams device)
+    private static async Task<int> ScanLslAsync(GlassesLslStreams device, CancellationToken token = default,
+        bool logStreams = true)
     {
         try
         {
             var scanner = new LslStreamScanner();
-            var snapshot = await scanner.ScanAsync(TimeSpan.FromSeconds(2));
             string[] expected = [device.Status, device.Events];
+            var snapshot = logStreams
+                ? await scanner.ScanAsync(TimeSpan.FromSeconds(2), token)
+                : await scanner.FindByNamesAsync(expected, TimeSpan.FromSeconds(2), token);
             var names = snapshot.Select(stream => stream.Name).ToHashSet(StringComparer.Ordinal);
 
             string[] missing = expected.Where(name => !names.Contains(name)).ToArray();
             var streams = snapshot.AsEnumerable();
             if (missing.Length > 0)
             {
-                System.Diagnostics.Trace.WriteLine($"LSL targeted discovery: {string.Join(", ", missing)}");
+                if (logStreams)
+                    System.Diagnostics.Trace.WriteLine($"LSL targeted discovery: {string.Join(", ", missing)}");
                 if (device.PeerAddress is { Length: > 0 } peer)
                 {
-                    var direct = await new LslTcpDiscovery(peer).GetSnapshotAsync();
+                    var direct = await new LslTcpDiscovery(peer, token).GetSnapshotAsync();
+                    token.ThrowIfCancellationRequested();
                     foreach (string name in missing.Where(direct.Contains))
                     {
                         names.Add(name);
-                        System.Diagnostics.Trace.WriteLine($"{name} @ {peer} discovered over TCP.");
+                        if (logStreams)
+                            System.Diagnostics.Trace.WriteLine($"{name} @ {peer} discovered over TCP.");
                     }
                 }
                 else
                 {
-                    var matches = await scanner.FindByNamesAsync(missing, TimeSpan.FromSeconds(5));
+                    var matches = await scanner.FindByNamesAsync(missing, TimeSpan.FromSeconds(2), token);
                     streams = streams.Concat(matches);
                 }
             }
             foreach (var stream in streams)
             {
                 names.Add(stream.Name);
-                System.Diagnostics.Trace.WriteLine(
+                if (logStreams)
+                    System.Diagnostics.Trace.WriteLine(
                     $"{stream.Name} @ {stream.Hostname}: {stream.ChannelCount} x {stream.ChannelFormat}, {stream.NominalSampleRate:g} Hz");
             }
 

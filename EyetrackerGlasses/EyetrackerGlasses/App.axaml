@@ -5,12 +5,6 @@
              x:Class="EyetrackerGlasses.App"
              RequestedThemeVariant="Default">
 
-	<!--
-		Цветовая тема приложения переключается не через RequestedThemeVariant,
-		а подменой словаря Styles/Themes/*.axaml в AppConfig: так одни и те же
-		ключи Theme_* работают и в своих стилях, и в пользовательской разметке.
-	-->
-
 	<Application.DataTemplates>
 		<local:ViewLocator />
 	</Application.DataTemplates>

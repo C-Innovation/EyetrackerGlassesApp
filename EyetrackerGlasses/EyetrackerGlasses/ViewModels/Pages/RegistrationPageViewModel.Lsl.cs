@@ -45,7 +45,6 @@ public sealed partial class RegistrationPageViewModel
             _lslRun = Task.Run(() => RunLslAsync(streams, enableGps, stop));
         }
 
-        SetProperty(ref _lastLslStatus, null, nameof(LastLslStatus));
         SetProperty(ref _lastLslEvent, null, nameof(LastLslEvent));
         SetProperty(ref _lslError, null, nameof(LslError));
     }
@@ -74,27 +73,17 @@ public sealed partial class RegistrationPageViewModel
                 if (Volatile.Read(ref _SceneCustomMNN).Count > 0)
                     sceneAnalysis.Queue(scene);
             };
-            var statuses = Channel.CreateUnbounded<LslSample<GlassesStatus>>();
             var events = Channel.CreateUnbounded<LslSample<int>>();
-            synchronizer.StatusReceived += sample => statuses.Writer.TryWrite(sample);
             synchronizer.EventReceived += sample => events.Writer.TryWrite(sample);
 
-            using var completeStatus = token.Register(() => statuses.Writer.TryComplete());
             using var completeEvents = token.Register(() => events.Writer.TryComplete());
             using var completeAnalysis = token.Register(sceneAnalysis.Complete);
             Task analysis = sceneAnalysis.RunAsync(() => Volatile.Read(ref _SceneCustomMNN), token);
 
             Task[] tasks =
             [
-                receiver.RunUntilStoppedAsync(token),
+                receiver.RunUntilStoppedAsync(token, includeStatus: false),
                 PollFramesAsync(synchronizer, sceneAnalysis, token),
-                ReadSamplesAsync(statuses.Reader, sample =>
-                {
-                    SetProperty(ref _lastLslStatus, sample, nameof(LastLslStatus));
-                    BatteryLeftText = $"{_lastLslStatus?.Value.BatteryPercent}%";
-                    SdUsageText = $"{_lastLslStatus?.Value.SdUsagePercent}%";
-
-                }, token),
                 ReadSamplesAsync(events.Reader, sample =>
                 {
                     _lastLslEvent = sample;

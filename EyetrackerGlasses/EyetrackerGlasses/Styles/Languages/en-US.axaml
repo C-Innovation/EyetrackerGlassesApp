@@ -52,6 +52,17 @@
     <system:String x:Key="RegistrationSettingsText">Registration settings</system:String>
     <system:String x:Key="RegistrationDisplaySettingsText">Display settings</system:String>
     <system:String x:Key="RegistrationHideText">Hide</system:String>
+    <system:String x:Key="RegistrationTitleText">Registration</system:String>
+    <system:String x:Key="RegistrationDisconnectedText">Device disconnected</system:String>
+    <system:String x:Key="RegistrationConnectedText">Device connected</system:String>
+    <system:String x:Key="RegistrationStartButtonText">Start</system:String>
+    <system:String x:Key="RegistrationStopButtonText">Stop</system:String>
+    <system:String x:Key="RegistrationVideoText">Video</system:String>
+    <system:String x:Key="RegistrationWorkspaceText">Registration workspace</system:String>
+    <system:String x:Key="RegistrationDeviceText">Device</system:String>
+    <system:String x:Key="RegistrationCalibrationText">Calibration</system:String>
+    <system:String x:Key="RegistrationBatteryText">Battery charge</system:String>
+    <system:String x:Key="RegistrationStorageText">Memory card usage</system:String>
     <system:String x:Key="RegistrationEyesText">Eyes</system:String>
     <system:String x:Key="RegistrationSceneText">Scene</system:String>
 	<system:String x:Key="MainMenuRegistrationHeaderText">Registration</system:String>
@@ -68,6 +79,10 @@
 	<system:String x:Key="RegistrationPageSettingsTargetDetectionText">Target Detection</system:String>
 
 	<system:String x:Key="RegistrationPageDialogUnableToConnectText">Failed to connect to the recorder.</system:String>
+	<system:String x:Key="RegistrationDeviceLostText">Connection to the recorder was lost.</system:String>
+	<system:String x:Key="RegistrationWaitForDeviceText">Wait for recorder</system:String>
+	<system:String x:Key="RegistrationDisconnectDeviceText">Disconnect</system:String>
+	<system:String x:Key="RegistrationStoppedRemotelyText">Registration was stopped on another client.</system:String>
 
 	<system:String x:Key="RegistrationPageToastNoConnectionText">No active connectoin.</system:String>
 

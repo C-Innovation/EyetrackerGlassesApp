@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -280,6 +281,16 @@ namespace EyetrackerGlasses
 
             _appliedTheme = SwapDictionary(_appliedTheme, option.Source);
             CurrentThemeKey = option.Key;
+
+            if (Application.Current is { } application)
+            {
+                application.RequestedThemeVariant = option.Key switch
+                {
+                    AppThemes.Light => ThemeVariant.Light,
+                    AppThemes.Dark => ThemeVariant.Dark,
+                    _ => ThemeVariant.Default
+                };
+            }
 
             Settings.ThemeKey = option.Key;
             SaveSettings();

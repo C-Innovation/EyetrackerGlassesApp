@@ -10,30 +10,140 @@
 
     <local:BasePage.Resources>
         <converters:DrawerOffsetConverter x:Key="DrawerOffset" />
-        <converters:VideoHeightConverter x:Key="VideoHeight" />
-        <converters:VideoWidthConverter x:Key="VideoWidth" />
-        <converters:BooleanToFaIconPlayStopConverter x:Key="BooleanToPlayStopConverter" />
+        <converters:RegistrationWorkspaceWidthConverter x:Key="WorkspaceWidth" />
+        <DataTemplate x:Key="EyesVideoTemplate" x:DataType="vm:RegistrationPageViewModel">
+            <Viewbox Stretch="Uniform" VerticalAlignment="Top">
+                <Border Classes="video" Width="640" Height="200">
+                    <Image Source="{Binding EyesImage}" Stretch="Uniform"
+                           AutomationProperties.Name="{DynamicResource RegistrationEyesText}" />
+                </Border>
+            </Viewbox>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DevicePickerTemplate" x:DataType="vm:RegistrationPageViewModel">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <ComboBox ItemsSource="{Binding DeviceHostNames}"
+                          SelectedIndex="{Binding DeviceSelectedIndex, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" VerticalAlignment="Center" MinHeight="44"
+                          AutomationProperties.Name="{DynamicResource RegistrationDeviceText}" />
+                <Button Grid.Column="1" Classes="IconGrowButton" Width="44" Height="44"
+                        Content="{StaticResource FA_SquareUpRightIcon}"
+                        ToolTip.Tip="{DynamicResource RegistrationPageConnectToRegistratorText}"
+                        AutomationProperties.Name="{DynamicResource RegistrationPageConnectToRegistratorText}"
+                        IsEnabled="{Binding !IsRpcBlocked}" Command="{Binding ConnectToRegistratorCommand}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DeviceMetricsTemplate" x:DataType="vm:RegistrationPageViewModel">
+            <StackPanel Classes="deviceMetrics" Classes.wide="{Binding IsWideLayout}" Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="6"
+                            ToolTip.Tip="{DynamicResource RegistrationBatteryText}"
+                            AutomationProperties.Name="{DynamicResource RegistrationBatteryText}">
+                    <i:Icon Value="fa-solid fa-battery-three-quarters" FontSize="18" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding BatteryLeftText}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6"
+                            ToolTip.Tip="{DynamicResource RegistrationStorageText}"
+                            AutomationProperties.Name="{DynamicResource RegistrationStorageText}">
+                    <i:Icon Value="fa-solid fa-sd-card" FontSize="18" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding SdUsageText}" VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="RegistrationActionsTemplate" x:DataType="vm:RegistrationPageViewModel">
+            <Grid Classes="registrationActions" Classes.wide="{Binding IsWideLayout}"
+                  ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                <Button Classes="registrationAction primary" Classes.recording="{Binding !IsRegistrationStoped}"
+                        IsEnabled="{Binding !IsRpcBlocked}" Command="{Binding StartStopRegistrationCommand}">
+                    <Panel>
+                        <TextBlock Text="{DynamicResource RegistrationStartButtonText}"
+                                   IsVisible="{Binding IsRegistrationStoped}" />
+                        <TextBlock Text="{DynamicResource RegistrationStopButtonText}"
+                                   IsVisible="{Binding !IsRegistrationStoped}" />
+                    </Panel>
+                </Button>
+                <Button Classes="registrationAction calibration"
+                        Content="{DynamicResource RegistrationCalibrationText}"
+                        IsEnabled="{Binding !IsRpcBlocked}" Command="{Binding StartCalibrationCommand}" />
+            </Grid>
+        </DataTemplate>
     </local:BasePage.Resources>
 
     <local:BasePage.Styles>
         <Style Selector="Border.video">
-            <Setter Property="Background" Value="#11151A" />
+            <Setter Property="Background" Value="{DynamicResource NeutralBlackBrush}" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
-        <Style Selector="Grid.singleView Border.video">
-            <Setter Property="CornerRadius" Value="0" />
+        <Style Selector="Border.connectionDot">
+            <Setter Property="Background" Value="{DynamicResource Theme_ForegroundSecondaryBrush}" />
         </Style>
-        <Style Selector="ScrollViewer.registrationContent">
-            <Setter Property="Margin" Value="12,4,12,12" />
+        <Style Selector="Border.connectionDot.connected">
+            <Setter Property="Background" Value="{DynamicResource WordGreenBrush}" />
         </Style>
-        <Style Selector="Grid.singleView ScrollViewer.registrationContent">
-            <Setter Property="Margin" Value="0" />
+        <Style Selector="Border.connectionDot.lost">
+            <Setter Property="Background" Value="{DynamicResource WordOrangeBrush}" />
+        </Style>
+        <Style Selector="TextBlock.connectionLabel">
+            <Setter Property="Text" Value="{DynamicResource RegistrationDisconnectedText}" />
+        </Style>
+        <Style Selector="TextBlock.connectionLabel.connected">
+            <Setter Property="Text" Value="{DynamicResource RegistrationConnectedText}" />
+        </Style>
+        <Style Selector="TextBlock.connectionLabel.lost">
+            <Setter Property="Text" Value="{DynamicResource RegistrationDeviceLostText}" />
+        </Style>
+        <Style Selector="Button.registrationAction">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme_ForegroundMainBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Theme_BackgroundSecondaryBrush}" />
+        </Style>
+        <Style Selector="Button.registrationAction.primary">
+            <Setter Property="Foreground" Value="{StaticResource NeutralWhiteBrush}" />
+            <Setter Property="Background" Value="{DynamicResource RegistrationStartBrush}" />
+        </Style>
+        <Style Selector="Button.registrationAction.primary.recording">
+            <Setter Property="Background" Value="{DynamicResource RegistrationStopBrush}" />
+        </Style>
+        <Style Selector="Grid.registrationWorkspace.wide">
+            <Setter Property="ColumnSpacing" Value="12" />
+        </Style>
+        <Style Selector="Grid.registrationWorkspace:not(.wide) > ContentControl.workspaceContent">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.registrationActions.wide">
+            <Setter Property="RowSpacing" Value="8" />
+        </Style>
+        <Style Selector="Grid.registrationActions.wide > Button.registrationAction">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="MinHeight" Value="56" />
+        </Style>
+        <Style Selector="Grid.registrationActions:not(.wide) > Button.calibration">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="Grid.registrationActions.wide > Button.calibration">
+            <Setter Property="Grid.Row" Value="1" />
+        </Style>
+        <Style Selector="StackPanel.deviceMetrics">
+            <Setter Property="Orientation" Value="Horizontal" />
+        </Style>
+        <Style Selector="StackPanel.deviceMetrics.wide">
+            <Setter Property="Orientation" Value="Vertical" />
+            <Setter Property="TextElement.FontSize" Value="18" />
         </Style>
         <Style Selector="Border.settingsDrawer">
             <Setter Property="MaxWidth" Value="420" />
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Background" Value="{DynamicResource Theme_BackgroundMainBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Theme_BackgroundSecondaryBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Theme_BorderBrush}" />
             <Setter Property="BorderThickness" Value="1,0,0,0" />
             <Setter Property="Opacity" Value="0" />
@@ -52,11 +162,39 @@
         </Style>
     </local:BasePage.Styles>
 
-    <Grid x:Name="PageLayout" Classes.singleView="{Binding IsSingleView}" ClipToBounds="True">
+    <local:BasePage.DataTemplates>
+        <DataTemplate DataType="vm:RegistrationPageViewModel" x:DataType="vm:RegistrationPageViewModel">
+            <ScrollViewer x:Name="VideoScroll" ClipToBounds="True" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="8">
+                    <Viewbox x:Name="SceneViewport" Stretch="Uniform" VerticalAlignment="Top"
+                             Classes.wide="{Binding IsWideLayout}">
+                        <Viewbox.Styles>
+                            <Style Selector="Viewbox.wide">
+                                <Setter Property="MaxHeight" Value="{Binding #VideoScroll.Viewport.Height}" />
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                            </Style>
+                        </Viewbox.Styles>
+                        <Border Classes="video" Width="640" Height="{Binding SceneReferenceHeight}">
+                            <Image Source="{Binding SceneImage}" Stretch="Uniform"
+                                   AutomationProperties.Name="{DynamicResource RegistrationSceneText}" />
+                        </Border>
+                    </Viewbox>
+                    <ContentControl x:Name="CompactEyesViewport" IsVisible="{Binding !IsWideLayout}"
+                                    Content="{Binding}" ContentTemplate="{StaticResource EyesVideoTemplate}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top" />
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+    </local:BasePage.DataTemplates>
+
+    <Grid x:Name="PageLayout" Classes.singleView="{Binding IsSingleView}"
+          Background="{DynamicResource Theme_BackgroundMainBrush}" TextElement.Foreground="{DynamicResource Theme_ForegroundMainBrush}"
+          SizeChanged="OnPageLayoutSizeChanged" ClipToBounds="True">
         <Grid x:Name="AwaitGrid" 
               RowDefinitions="*,Auto,*"
               ColumnDefinitions="*,Auto,*"
-              Background="#AF000000" 
+              Background="{DynamicResource BusyBackdropBrush}"
               ZIndex="10"
               
               Width="{Binding #PageLayout.Bounds.Width}"
@@ -72,20 +210,20 @@
                         VerticalAlignment="Center">
 
             <TextBlock FontWeight="Bold"
-                       Foreground="#FFE46B00"
+                       Foreground="{StaticResource AccentLightBrush}"
                        TextAlignment="Center"
 					   TextWrapping="Wrap"
                        FontSize="{StaticResource FontSizeXXLarge}"
                        Text="{Binding ActiveDeviceName}"/>
 
             <local:LoadingIndicatorV3 Width="200" Height="200"
-									LineColor="#FFE46B00"
+									LineColor="{StaticResource AccentLight}"
 									LineThickness="8"
 									BackgroundColor="Transparent" 
                                       />
             <TextBlock FontWeight="Bold"
                        FontStyle="Italic"
-                       Foreground="#FFE46B00"
+                       Foreground="{StaticResource AccentLightBrush}"
                        TextAlignment="Center"
 					   TextWrapping="Wrap"
                        FontSize="{StaticResource FontSizeXLarge}"
@@ -93,8 +231,8 @@
             </StackPanel>
             
         </Grid>
-        <Grid RowDefinitions="Auto,*" IsEnabled="{Binding !IsSettingsOpen}">
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="12" ColumnSpacing="12">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" IsEnabled="{Binding !IsSettingsOpen}">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,6,8,3" ColumnSpacing="6">
                 <Button VerticalAlignment="Top"
                         Classes="IconGrowButton" Width="42" Height="42"
                         Content="fa-regular fa-house"
@@ -115,22 +253,11 @@
                     </Button.Template>
                 </Button>
 
-                <!--<TextBlock Grid.Column="1"
-					   Text="{DynamicResource RegistrationPageHeaderText}"
-					   FontSize="{StaticResource FontSizeXLarge}"
-					   FontWeight="Bold"
-					   VerticalAlignment="Center"
-                       HorizontalAlignment="Center"
-					   Foreground="{DynamicResource Theme_ForegroundMainBrush}" />-->
-                <local:MarqueeTextBlock  Grid.Column="1"
-					   Text="{DynamicResource RegistrationPageHeaderText}"
-					   FontSize="{StaticResource FontSizeXLarge}"
-					   FontWeight="Bold"
-					   VerticalAlignment="Center"
-                       HorizontalAlignment="Center"
-					   Foreground="{DynamicResource Theme_ForegroundMainBrush}" />
+                <TextBlock Grid.Column="1" Text="{DynamicResource RegistrationTitleText}"
+                           FontSize="26" FontWeight="Bold" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
                 <WrapPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal"
-                           ItemSpacing="8" LineSpacing="6">
+                           ItemSpacing="2" LineSpacing="6">
                     <Button Classes="IconGrowButton" Width="42" Height="42"
                             Content="fa-solid fa-screwdriver-wrench"
                             ToolTip.Tip="{DynamicResource RegistrationSettingsText}"
@@ -144,138 +271,75 @@
                 </WrapPanel>
             </Grid>
 
-            <ScrollViewer x:Name="VideoScroll" Grid.Row="1" Classes="registrationContent"
-                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <Grid x:Name="VideoLayout" RowDefinitions="Auto,Auto,Auto" RowSpacing="12"
-                      HorizontalAlignment="Center">
-                    <Grid.Width>
-                        <MultiBinding Converter="{StaticResource VideoWidth}">
-                            <Binding Path="#VideoScroll.Bounds.Width" />
-                            <Binding Path="#VideoScroll.Bounds.Height" />
-                            <Binding Path="MinimumVideoWidth" />
-                            <Binding Path="EyesHeightRatio" />
-                            <Binding Path="SceneHeightRatio" />
-                            <Binding Path="#VideoLayout.RowSpacing" />
-                        </MultiBinding>
-                    </Grid.Width>
-                    <Border x:Name="EyesViewport" Classes="video">
-                        <Border.Height>
-                            <MultiBinding Converter="{StaticResource VideoHeight}">
-                                <Binding Path="#VideoLayout.Width" />
-                                <Binding Path="EyesHeightRatio" />
-                            </MultiBinding>
-                        </Border.Height>
-                        <Image Source="{Binding EyesImage}" Stretch="Uniform"
-                               AutomationProperties.Name="{DynamicResource RegistrationEyesText}" />
-                    </Border>
-                    <Border x:Name="SceneViewport" Grid.Row="1" Classes="video">
-                        <Border.Height>
-                            <MultiBinding Converter="{StaticResource VideoHeight}">
-                                <Binding Path="#VideoLayout.Width" />
-                                <Binding Path="SceneHeightRatio" />
-                            </MultiBinding>
-                        </Border.Height>
-                        <Image Source="{Binding SceneImage}" Stretch="Uniform"
-                               AutomationProperties.Name="{DynamicResource RegistrationSceneText}" />
-                    </Border>
-
-                    <Grid x:Name="RegistrationControlsGrid" Grid.Row="2"
-                          RowDefinitions="Auto,Auto" 
-                          ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" 
-                          ColumnSpacing="0" 
-                          HorizontalAlignment="Center">
-                        <StackPanel Grid.Column="0"
-                                    Grid.Row="0" 
-                                    Grid.ColumnSpan="5"
-                                    HorizontalAlignment="Center"
-                                    Orientation="Horizontal">
-                            <ComboBox 
-                                    Foreground="{DynamicResource Theme_ForegroundMainBrush}"
-                                    FontSize="{StaticResource FontSizeLarge}"
-                                    FontWeight="Bold" 
-                                    VerticalAlignment="Center"
-                                    ItemsSource="{Binding DeviceHostNames}"
-                                    SelectedIndex="{Binding DeviceSelectedIndex, Mode=TwoWay}"
-                                    Width="170"/>
-
-                            <Button Classes="IconGrowButton"
-                                    Width="50"
-                                    Height="50"
-                                    Content="{StaticResource FA_SquareUpRightIcon}"
-                                    ToolTip.Tip="{DynamicResource RegistrationPageConnectToRegistratorText}"
-                                    Command="{Binding ConnectToRegistratorCommand}"/>
-                        </StackPanel>
-                          
-                          
-                        <Button Classes="IconGrowButton"
-                            Grid.Column="0"
-                            Grid.Row="1"
-                            Width="50"
-                            Height="50"
-                            Content="{Binding Path=IsRegistrationStoped, 
-                                                Converter={StaticResource BooleanToPlayStopConverter},
-                                                ConverterParameter={x:Static converters:PlayStopConverterParameterType.Content}}"
-                            Foreground="{Binding Path=IsRegistrationStoped, 
-                                                    Converter={StaticResource BooleanToPlayStopConverter},
-                                                    ConverterParameter={x:Static converters:PlayStopConverterParameterType.Foreground}}"
-                            ToolTip.Tip="{Binding Path=IsRegistrationStoped, 
-                                                    Converter={StaticResource BooleanToPlayStopConverter},
-                                                    ConverterParameter={x:Static converters:PlayStopConverterParameterType.ToolTip}}"
-                            Command="{Binding StartStopRegistrationCommand}"/>
-
-                        <Button Classes="IconGrowButton"
-                                Grid.Column="1"
-                                Grid.Row="1"
-                                Width="50"
-                                Height="50"
-                                Content="{StaticResource FA_CrosshairsIcon}"
-                                Command="{Binding StartCalibrationCommand}"/>
-
-                        <Border Grid.Row="1"
-                                Grid.Column="2"
-                                BorderThickness="2"
-                                CornerRadius="5"
-                                BorderBrush="{DynamicResource Theme_ForegroundMainBrush}"
-                                Width="110"
-                                Margin="5 0 0 0">
-                            <StackPanel Orientation="Horizontal">
-                                <i:Icon Value="fa-solid fa-battery-three-quarters"
-                                        Foreground="{DynamicResource Theme_ForegroundMainBrush}"
-                                        FontSize="{StaticResource FontSizeXXLarge}"
-                                        Margin="3"/>
-                                <TextBlock Foreground="{DynamicResource Theme_ForegroundMainBrush}"
-                                           FontSize="{StaticResource FontSizeLarge}" 
-                                           VerticalAlignment="Center"
-                                           Text="{Binding BatteryLeftText}"/>
-                            </StackPanel>
-                            
-                        </Border>
-                        <Border Grid.Row="1"
-                                Grid.Column="3"
-                                BorderThickness="2"
-                                CornerRadius="5"
-                                BorderBrush="{DynamicResource Theme_ForegroundMainBrush}"
-                                Width="110"
-                                Margin="5 0 0 0">
-                            <StackPanel Orientation="Horizontal">
-                                <i:Icon Value="fa-solid fa-sd-card"
-                                        Foreground="{DynamicResource Theme_ForegroundMainBrush}"
-                                        FontSize="{StaticResource FontSizeXXLarge}"
-                                        Margin="3"/>
-                                <TextBlock Foreground="{DynamicResource Theme_ForegroundMainBrush}"
-                                           FontSize="{StaticResource FontSizeLarge}" 
-                                           VerticalAlignment="Center"
-                                           Text="{Binding SdUsageText}"/>
-                            </StackPanel>
-                            
-                        </Border>
-                                
-                    </Grid>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="12,0,12,10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Border Classes="connectionDot" Classes.connected="{Binding HasActiveDevice}"
+                            Classes.lost="{Binding IsRpcBlocked}" Width="10" Height="10"
+                            CornerRadius="5" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="connectionLabel" Classes.connected="{Binding HasActiveDevice}"
+                               Classes.lost="{Binding IsRpcBlocked}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ActiveDeviceName}" />
                 </Grid>
-            </ScrollViewer>
+                <ContentControl Grid.Column="1" IsVisible="{Binding !IsWideLayout}"
+                                Content="{Binding}" ContentTemplate="{StaticResource DeviceMetricsTemplate}" />
+            </Grid>
+
+            <ComboBox Grid.Row="2" Margin="12,0,12,8" HorizontalAlignment="Stretch" MinHeight="44"
+                      ItemsSource="{Binding WorkspacePanels}" SelectedItem="{Binding SelectedWorkspacePanel, Mode=TwoWay}"
+                      IsVisible="{Binding HasAdditionalWorkspacePanels}"
+                      AutomationProperties.Name="{DynamicResource RegistrationWorkspaceText}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RegistrationWorkspacePanel">
+                        <TextBlock Text="{Binding Title}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <Grid x:Name="WorkspaceHost" Grid.Row="3" Margin="8,0">
+                <Grid Classes="registrationWorkspace" Classes.wide="{Binding IsWideLayout}"
+                      ColumnDefinitions="64*,36*">
+                    <Grid.MaxWidth>
+                        <MultiBinding Converter="{StaticResource WorkspaceWidth}">
+                            <Binding Path="IsWideLayout" />
+                            <Binding Path="#WorkspaceHost.Bounds.Height" />
+                            <Binding Path="SceneReferenceHeight" />
+                        </MultiBinding>
+                    </Grid.MaxWidth>
+                    <ContentControl Classes="workspaceContent" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    Content="{Binding SelectedWorkspacePanel.Content}" />
+                    <ScrollViewer x:Name="WideRegistrationSidebar" Grid.Column="1" Margin="0,0,0,8"
+                                  IsVisible="{Binding IsWideLayout}"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="12">
+                            <ContentControl x:Name="WideEyesViewport" IsVisible="{Binding IsVideoWorkspaceSelected}"
+                                            Content="{Binding}" ContentTemplate="{StaticResource EyesVideoTemplate}"
+                                            HorizontalContentAlignment="Stretch" />
+                            <Viewbox x:Name="WideRegistrationActions" Stretch="Uniform">
+                                <ContentControl Width="360" Content="{Binding}"
+                                                ContentTemplate="{StaticResource RegistrationActionsTemplate}"
+                                                HorizontalContentAlignment="Stretch" />
+                            </Viewbox>
+                            <Border Height="1" Background="{DynamicResource Theme_BorderBrush}" Margin="0,2" />
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DeviceMetricsTemplate}" />
+                            <ContentControl IsVisible="{Binding !HasActiveDevice}"
+                                            Content="{Binding}" ContentTemplate="{StaticResource DevicePickerTemplate}"
+                                            HorizontalContentAlignment="Stretch" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <StackPanel x:Name="CompactRegistrationFooter" Grid.Row="4" Margin="8,8,8,8"
+                        IsVisible="{Binding !IsWideLayout}" Spacing="4">
+                <ContentControl IsVisible="{Binding !HasActiveDevice}"
+                                Content="{Binding}" ContentTemplate="{StaticResource DevicePickerTemplate}"
+                                HorizontalContentAlignment="Stretch" />
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RegistrationActionsTemplate}"
+                                HorizontalContentAlignment="Stretch" />
+            </StackPanel>
         </Grid>
 
-        <Border Background="#66000000" IsVisible="{Binding IsSettingsOpen}" ZIndex="1" />
+        <Border Background="{DynamicResource DrawerBackdropBrush}" IsVisible="{Binding IsSettingsOpen}" ZIndex="1" />
 
         <Border x:Name="RegistrationDrawer" Classes="settingsDrawer"
                 Classes.open="{Binding IsRegistrationSettingsOpen}"
@@ -312,7 +376,10 @@
                     <Grid x:Name="RegistrationSettingsGrid" 
                         Grid.Row="1" 
                         RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" 
-                        RowSpacing="8" />
+                        RowSpacing="8">
+                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DevicePickerTemplate}"
+                                        HorizontalContentAlignment="Stretch" />
+                    </Grid>
                 </Grid>
             </ScrollViewer>
         </Border>
@@ -365,7 +432,7 @@
                             <local:PillSwitch Grid.Column="1"
                                                 Grid.Row="0"
                                                 Height="30" 
-                                                BorderBrush="{DynamicResource Theme_ForegroundMainBrush}"
+                                                BorderBrush="{DynamicResource Theme_BorderBrush}"
                                                 ToggledCommand="{Binding EyesCentersShowCommand}"/>
                             <TextBlock Grid.Column="0" 
                                        Grid.Row="1" 
@@ -378,7 +445,7 @@
                             <local:PillSwitch Grid.Column="1"
                                               Grid.Row="1"
                                               Height="30" 
-                                              BorderBrush="{DynamicResource Theme_ForegroundMainBrush}"
+                                              BorderBrush="{DynamicResource Theme_BorderBrush}"
                                               ToggledCommand="{Binding TargetsCentersShowCommand}"/>
 
                      </Grid>

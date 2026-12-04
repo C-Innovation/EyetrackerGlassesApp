@@ -55,6 +55,17 @@
     <system:String x:Key="RegistrationSettingsText">Настройки регистрации</system:String>
     <system:String x:Key="RegistrationDisplaySettingsText">Настройки отображения</system:String>
     <system:String x:Key="RegistrationHideText">Скрыть</system:String>
+    <system:String x:Key="RegistrationTitleText">Регистрация</system:String>
+    <system:String x:Key="RegistrationDisconnectedText">Прибор не подключён</system:String>
+    <system:String x:Key="RegistrationConnectedText">Прибор подключён</system:String>
+    <system:String x:Key="RegistrationStartButtonText">Старт</system:String>
+    <system:String x:Key="RegistrationStopButtonText">Остановить</system:String>
+    <system:String x:Key="RegistrationVideoText">Видео</system:String>
+    <system:String x:Key="RegistrationWorkspaceText">Раздел регистрации</system:String>
+    <system:String x:Key="RegistrationDeviceText">Прибор</system:String>
+    <system:String x:Key="RegistrationCalibrationText">Калибровка</system:String>
+    <system:String x:Key="RegistrationBatteryText">Заряд батареи</system:String>
+    <system:String x:Key="RegistrationStorageText">Заполнение карты памяти</system:String>
     <system:String x:Key="RegistrationEyesText">Глаза</system:String>
     <system:String x:Key="RegistrationSceneText">Сцена</system:String>
 
@@ -68,6 +79,10 @@
 	<system:String x:Key="RegistrationPageSettingsTargetDetectionText">Обнаружение мишени</system:String>
 
 	<system:String x:Key="RegistrationPageDialogUnableToConnectText">Не удалось выполнить подключение к регистратору.</system:String>
+	<system:String x:Key="RegistrationDeviceLostText">Связь с регистратором потеряна.</system:String>
+	<system:String x:Key="RegistrationWaitForDeviceText">Ждать возвращения</system:String>
+	<system:String x:Key="RegistrationDisconnectDeviceText">Отключиться</system:String>
+	<system:String x:Key="RegistrationStoppedRemotelyText">Регистрация остановлена другим участником.</system:String>
 
 	<system:String x:Key="RegistrationPageToastNoConnectionText">Нет активного подключения.</system:String>
 

@@ -45,11 +45,12 @@ internal sealed class LslTcpDiscovery(string host, CancellationToken sessionToke
         var results = Array.Empty<(string Name, string Xml)?>();
         try
         {
-            var addresses = await Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, deadline.Token)
-                .ConfigureAwait(false);
-            results = await Task.WhenAll(addresses.SelectMany(address =>
+            var addresses = IPAddress.TryParse(host, out var address) && address.AddressFamily == AddressFamily.InterNetwork
+                ? new[] { address }
+                : await Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, deadline.Token).ConfigureAwait(false);
+            results = await Task.WhenAll(addresses.SelectMany(peer =>
                 Enumerable.Range(FirstDataPort, DataPortCount)
-                    .Select(port => ReadOutletAsync(address, port, deadline.Token)))).ConfigureAwait(false);
+                    .Select(port => ReadOutletAsync(peer, port, deadline.Token)))).ConfigureAwait(false);
         }
         catch (Exception error) when (error is SocketException or OperationCanceledException)
         {
@@ -65,20 +66,34 @@ internal sealed class LslTcpDiscovery(string host, CancellationToken sessionToke
     {
         try
         {
-            using var client = new TcpClient(AddressFamily.InterNetwork);
-            await client.ConnectAsync(address, port, token).ConfigureAwait(false);
-            using NetworkStream stream = client.GetStream();
-            await stream.WriteAsync(Request, token).ConfigureAwait(false);
+            using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            using var abort = token.Register(() =>
+            {
+                lock (socket)
+                    socket.Dispose();
+            });
+            using var operation = new SocketAsyncEventArgs { RemoteEndPoint = new IPEndPoint(address, port) };
+            if (!await TrySocketOperationAsync(socket, operation, socket.ConnectAsync, token).ConfigureAwait(false))
+                return null;
+
+            for (int sent = 0; sent < Request.Length; sent += operation.BytesTransferred)
+            {
+                operation.SetBuffer(Request, sent, Request.Length - sent);
+                if (!await TrySocketOperationAsync(socket, operation, socket.SendAsync, token).ConfigureAwait(false) ||
+                    operation.BytesTransferred == 0)
+                    return null;
+            }
 
             var buffer = new byte[MaxReplyBytes];
             int length = 0;
             int end = -1;
             while (length < buffer.Length)
             {
-                int read = await stream.ReadAsync(buffer.AsMemory(length), token).ConfigureAwait(false);
-                if (read == 0)
+                operation.SetBuffer(buffer, length, buffer.Length - length);
+                if (!await TrySocketOperationAsync(socket, operation, socket.ReceiveAsync, token).ConfigureAwait(false) ||
+                    operation.BytesTransferred == 0)
                     break;
-                length += read;
+                length += operation.BytesTransferred;
                 end = buffer.AsSpan(0, length).IndexOf("</info>"u8);
                 if (end >= 0)
                     break;
@@ -101,9 +116,36 @@ internal sealed class LslTcpDiscovery(string host, CancellationToken sessionToke
             info.SetElementValue("v6address", string.Empty);
             return (name, info.ToString(SaveOptions.DisableFormatting));
         }
-        catch (Exception error) when (error is SocketException or IOException or XmlException or OperationCanceledException)
+        catch (Exception error) when (error is SocketException or XmlException)
         {
             return null;
+        }
+    }
+
+    // A missing outlet is a normal socket result during discovery.
+    private static async Task<bool> TrySocketOperationAsync(Socket socket, SocketAsyncEventArgs operation,
+        Func<SocketAsyncEventArgs, bool> start, CancellationToken token)
+    {
+        var completed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnCompleted(object? sender, SocketAsyncEventArgs result) =>
+            completed.TrySetResult(result.SocketError == SocketError.Success);
+
+        operation.Completed += OnCompleted;
+        try
+        {
+            lock (socket)
+            {
+                if (token.IsCancellationRequested)
+                    return false;
+                if (!start(operation))
+                    return operation.SocketError == SocketError.Success;
+            }
+
+            return await completed.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            operation.Completed -= OnCompleted;
         }
     }
 }

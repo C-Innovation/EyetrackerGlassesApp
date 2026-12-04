@@ -69,4 +69,8 @@
 
 	<Color x:Key="AccentDark">#0c6991</Color>
 	<SolidColorBrush x:Key="AccentDarkBrush" Color="{StaticResource AccentDark}" />
+    <SolidColorBrush x:Key="RegistrationStartBrush" Color="#21644A" />
+    <SolidColorBrush x:Key="RegistrationStopBrush" Color="#AF3E3F" />
+    <SolidColorBrush x:Key="BusyBackdropBrush" Color="#AF000000" />
+    <SolidColorBrush x:Key="DrawerBackdropBrush" Color="#66000000" />
 </ResourceDictionary>

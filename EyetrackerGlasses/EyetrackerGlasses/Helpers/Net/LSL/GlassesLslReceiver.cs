@@ -73,7 +73,7 @@ public sealed class GlassesLslReceiver(GlassesLslStreams streams, GlassesStreamS
         cancellationToken.ThrowIfCancellationRequested();
     }
 
-    internal async Task RunUntilStoppedAsync(CancellationToken cancellationToken)
+    internal async Task RunUntilStoppedAsync(CancellationToken cancellationToken, bool includeStatus = true)
     {
         if (Interlocked.Exchange(ref running, 1) != 0)
             throw new InvalidOperationException("This receiver is already running.");
@@ -89,7 +89,7 @@ public sealed class GlassesLslReceiver(GlassesLslStreams streams, GlassesStreamS
                 {
                     try
                     {
-                        Receive(name, read, tcpDiscovery, token);
+                        Receive(streams, name, read, tcpDiscovery, token, ConnectionStateChanged);
                     }
                     catch
                     {
@@ -113,8 +113,8 @@ public sealed class GlassesLslReceiver(GlassesLslStreams streams, GlassesStreamS
                 Start(streams.Events, ReadEvents),
                 Start(streams.Imu, (inlet, info, ct) => ReadFloat32(inlet, info, GlassesImu.ChannelCount,
                     GlassesImu.Decode, synchronizer.AddImu, ct)),
-                Start(streams.Status, (inlet, info, ct) => ReadFloat32(inlet, info, GlassesStatus.ChannelCount,
-                    GlassesStatus.Decode, synchronizer.AddStatus, ct)),
+                includeStatus ? Start(streams.Status, (inlet, info, ct) => ReadFloat32(inlet, info,
+                    GlassesStatus.ChannelCount, GlassesStatus.Decode, synchronizer.AddStatus, ct)) : Task.CompletedTask,
                 synchronizer.GpsEnabled
                     ? Start(streams.Gps, ReadGps)
                     : Task.CompletedTask
@@ -139,8 +139,18 @@ public sealed class GlassesLslReceiver(GlassesLslStreams streams, GlassesStreamS
         }
     }
 
-    private void Receive(string name, Action<StreamInlet, StreamInfo, CancellationToken> read,
-        LslTcpDiscovery? tcpDiscovery, CancellationToken token)
+    internal static Task RunStatusAsync(GlassesLslStreams streams, Action<double, GlassesStatus> publish,
+        CancellationToken token)
+    {
+        var discovery = streams.PeerAddress is { Length: > 0 } peer ? new LslTcpDiscovery(peer, token) : null;
+        return Task.Factory.StartNew(() => Receive(streams, streams.Status,
+            (inlet, info, ct) => ReadFloat32(inlet, info, GlassesStatus.ChannelCount, GlassesStatus.Decode, publish, ct),
+            discovery, token), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    }
+
+    private static void Receive(GlassesLslStreams streams, string name,
+        Action<StreamInlet, StreamInfo, CancellationToken> read, LslTcpDiscovery? tcpDiscovery,
+        CancellationToken token, Action<string, LslConnectionState>? stateChanged = null)
     {
         LslConnectionState? state = null;
         void Report(LslConnectionState next)
@@ -149,7 +159,7 @@ public sealed class GlassesLslReceiver(GlassesLslStreams streams, GlassesStreamS
                 return;
 
             state = next;
-            ConnectionStateChanged?.Invoke(name, next);
+            stateChanged?.Invoke(name, next);
         }
 
         while (!token.IsCancellationRequested)

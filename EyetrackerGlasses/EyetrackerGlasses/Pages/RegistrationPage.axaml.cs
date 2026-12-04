@@ -1,6 +1,4 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 using EyetrackerGlasses.ViewModels;
 
 namespace EyetrackerGlasses
@@ -14,6 +12,11 @@ namespace EyetrackerGlasses
         public RegistrationPage(RegistrationPageViewModel? specificViewModel) : base(specificViewModel)
         {
             InitializeComponent();
+        }
+
+        private void OnPageLayoutSizeChanged(object? sender, SizeChangedEventArgs e)
+        {
+            ViewModel.UpdateWorkspaceLayout(e.NewSize.Width, e.NewSize.Height);
         }
     }
 }
