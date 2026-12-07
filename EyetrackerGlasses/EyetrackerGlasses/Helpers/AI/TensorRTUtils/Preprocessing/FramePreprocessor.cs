@@ -42,21 +42,41 @@ public sealed class FramePreprocessor
     public float[] Process(IReadOnlyList<Mat> frames, bool safeResize, int batch, out FrameGeometry[] geo)
     {
         ArgumentNullException.ThrowIfNull(frames);
-        if (batch < 1 || batch < frames.Count || batch > _maxBatch)
-            throw new ArgumentOutOfRangeException(nameof(batch));
+        ValidateBatch(frames.Count, batch);
+        var data = new float[checked(batch * _c * _h * _w)];
+        ProcessInto(frames, safeResize, batch, data, out geo);
+        return data;
+    }
+
+    internal void ProcessInto(IReadOnlyList<Mat> frames, bool safeResize, int batch, float[] data, out FrameGeometry[] geo)
+    {
+        ValidateBatch(frames.Count, batch);
+        int frameSize = checked(_c * _h * _w);
+        if (data.Length != checked(batch * frameSize))
+            throw new ArgumentException("Destination length does not match the input batch.", nameof(data));
         // These arrays intentionally remain editable by the caller between runs.
         for (int c = 0; c < _c; c++)
             if (!float.IsFinite(_sub[c]) || !float.IsFinite(_div[c]) || _div[c] == 0)
                 throw new ArgumentException("Normalization values must be finite and divisors nonzero");
         for (int i = 0; i < frames.Count; i++)
             ArgumentNullException.ThrowIfNull(frames[i]);
-        int frameSize = checked(_c * _h * _w);
-        var data = new float[checked(batch * frameSize)];
+
         geo = new FrameGeometry[frames.Count];
         for (int i = 0; i < frames.Count; i++)
-            if (!frames[i].Empty())
-                geo[i] = ProcessOne(frames[i], data, i * frameSize, safeResize);
-        return data;
+        {
+            int offset = i * frameSize;
+            if (frames[i].Empty())
+                Array.Clear(data, offset, frameSize);
+            else
+                geo[i] = ProcessOne(frames[i], data, offset, safeResize);
+        }
+        Array.Clear(data, frames.Count * frameSize, (batch - frames.Count) * frameSize);
+    }
+
+    private void ValidateBatch(int count, int batch)
+    {
+        if (batch < 1 || batch < count || batch > _maxBatch)
+            throw new ArgumentOutOfRangeException(nameof(batch));
     }
 
     private FrameGeometry ProcessOne(Mat src, float[] dst, int offset, bool safeResize)

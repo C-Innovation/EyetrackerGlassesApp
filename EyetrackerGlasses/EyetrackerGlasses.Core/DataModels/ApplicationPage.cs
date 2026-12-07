@@ -29,5 +29,10 @@
         /// 
         /// </summary>
         DeviceManager = 3,
+
+        /// <summary>
+        /// 
+        /// </summary>
+        Viewer = 4,
     }
 }

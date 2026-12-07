@@ -56,6 +56,7 @@ namespace EyetrackerGlasses.ViewModels
 
             GoToRegistrationPageCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.Registation));
             GoToDevicesPageCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.DeviceManager));
+            GoToViewerPageCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.Viewer));
         }
 
         private async Task ShowDialogAsync()

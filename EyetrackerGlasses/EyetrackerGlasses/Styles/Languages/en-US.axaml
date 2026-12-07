@@ -101,4 +101,24 @@
 	<system:String x:Key="DeviceManagerAddDevDialogGroupText">Group name LSL:</system:String>
 	<system:String x:Key="DeviceManagerAddDevDialogUserText">User name LSL:</system:String>
 	<system:String x:Key="DeviceManagerAddDevDialogAiModelsText">AI models:</system:String>
+    <system:String x:Key="ViewerOpen">Open recording</system:String>
+    <system:String x:Key="ViewerInfo">Recording information</system:String>
+    <system:String x:Key="ViewerVideo">Video</system:String>
+    <system:String x:Key="ViewerEvents">Events</system:String>
+    <system:String x:Key="ViewerMap">Map</system:String>
+    <system:String x:Key="ViewerNoEvents">No recorded events</system:String>
+    <system:String x:Key="ViewerTimeline">Playback position</system:String>
+    <system:String x:Key="ViewerPrevious">Previous scene frame</system:String>
+    <system:String x:Key="ViewerNext">Next scene frame</system:String>
+    <system:String x:Key="ViewerPlay">Play</system:String>
+    <system:String x:Key="ViewerPause">Pause</system:String>
+    <system:String x:Key="ViewerStop">Stop</system:String>
+    <system:String x:Key="ViewerChooseModels">No local AI results. Select MNN models with XML configuration or skip processing.</system:String>
+    <system:String x:Key="ViewerExport">Process video and save results</system:String>
+    <system:String x:Key="ViewerLocalFolder">Select a recording folder on local storage.</system:String>
+    <system:String x:Key="ViewerLoading">Reading recording…</system:String>
+    <system:String x:Key="ViewerRemaining">Remaining</system:String>
+    <system:String x:Key="ViewerNoModels">No MNN models with XML configuration were found in the application folder.</system:String>
+    <system:String x:Key="ViewerAiPreparing">Initializing models…</system:String>
+    <system:String x:Key="ViewerAiSpeed">{0:F1} fps · remaining {1}</system:String>
 </ResourceDictionary>

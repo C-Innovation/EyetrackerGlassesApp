@@ -104,4 +104,24 @@
 	<system:String x:Key="DeviceManagerAddDevDialogAiModelsText">Модели:</system:String>
 
 
+    <system:String x:Key="ViewerOpen">Загрузить исследование</system:String>
+    <system:String x:Key="ViewerInfo">Информация об исследовании</system:String>
+    <system:String x:Key="ViewerVideo">Видео</system:String>
+    <system:String x:Key="ViewerEvents">События</system:String>
+    <system:String x:Key="ViewerMap">Карта</system:String>
+    <system:String x:Key="ViewerNoEvents">В записи нет событий</system:String>
+    <system:String x:Key="ViewerTimeline">Позиция воспроизведения</system:String>
+    <system:String x:Key="ViewerPrevious">Предыдущий кадр сцены</system:String>
+    <system:String x:Key="ViewerNext">Следующий кадр сцены</system:String>
+    <system:String x:Key="ViewerPlay">Воспроизвести</system:String>
+    <system:String x:Key="ViewerPause">Пауза</system:String>
+    <system:String x:Key="ViewerStop">Остановить</system:String>
+    <system:String x:Key="ViewerChooseModels">Нет локальных результатов AI. Выберите модели MNN с XML-конфигурацией или пропустите обработку.</system:String>
+    <system:String x:Key="ViewerExport">Обработать видео и сохранить результаты</system:String>
+    <system:String x:Key="ViewerLocalFolder">Выберите папку исследования в локальном хранилище.</system:String>
+    <system:String x:Key="ViewerLoading">Загрузка исследования…</system:String>
+    <system:String x:Key="ViewerRemaining">Осталось</system:String>
+    <system:String x:Key="ViewerNoModels">В каталоге приложения нет моделей MNN с XML-конфигурацией.</system:String>
+    <system:String x:Key="ViewerAiPreparing">Инициализация моделей…</system:String>
+    <system:String x:Key="ViewerAiSpeed">{0:F1} кадр/с · осталось {1}</system:String>
 </ResourceDictionary>

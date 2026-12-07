@@ -64,18 +64,29 @@ public sealed class MnnYoloTensorConverter
     public float[] PrepareInput(IReadOnlyList<Mat> frames, out FrameGeometry[] geometry, bool safeResize = true)
     {
         float[] planar = _preprocessor.Process(frames, safeResize, BatchSize, out geometry);
-        if (!_inputIsNhwc || _channels == 1)
-            return planar;
+        return NeedsInterleavedInput ? Interleave(frames.Count, planar, new float[planar.Length]) : planar;
+    }
 
-        var interleaved = new float[planar.Length];
+    internal bool NeedsInterleavedInput => _inputIsNhwc && _channels != 1;
+
+    internal float[] PrepareInput(IReadOnlyList<Mat> frames, float[] planar, float[]? interleaved,
+        out FrameGeometry[] geometry, bool safeResize)
+    {
+        _preprocessor.ProcessInto(frames, safeResize, BatchSize, planar, out geometry);
+        return interleaved is null ? planar : Interleave(frames.Count, planar, interleaved);
+    }
+
+    private float[] Interleave(int count, float[] planar, float[] interleaved)
+    {
         int frameSize = _pixels * _channels;
-        for (int frame = 0; frame < frames.Count; frame++)
+        for (int frame = 0; frame < count; frame++)
         {
             int start = frame * frameSize;
             for (int pixel = 0; pixel < _pixels; pixel++)
                 for (int channel = 0; channel < _channels; channel++)
                     interleaved[start + pixel * _channels + channel] = planar[start + channel * _pixels + pixel];
         }
+        Array.Clear(interleaved, count * frameSize, (BatchSize - count) * frameSize);
         return interleaved;
     }
 

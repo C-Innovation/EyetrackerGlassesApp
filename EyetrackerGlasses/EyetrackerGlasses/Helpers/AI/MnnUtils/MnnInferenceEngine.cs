@@ -12,6 +12,8 @@ public sealed class MnnInferenceEngine : IDisposable
     private readonly object _gate = new();
     private readonly MnnYoloRuntime _runtime;
     private readonly MnnYoloTensorConverter _converter;
+    private readonly float[] _planarInput;
+    private readonly float[]? _interleavedInput;
     private bool _disposed;
 
     /// <summary>Коэффициенты нормализации по каналам. Меняйте их между вызовами.</summary>
@@ -28,6 +30,9 @@ public sealed class MnnInferenceEngine : IDisposable
         try
         {
             _converter = new MnnYoloTensorConverter(_runtime, spec ?? new ModelSpec(), post, pre, packed);
+            _planarInput = new float[_runtime.InputElementCount];
+            if (_converter.NeedsInterleavedInput)
+                _interleavedInput = new float[_planarInput.Length];
         }
         catch
         {
@@ -57,7 +62,7 @@ public sealed class MnnInferenceEngine : IDisposable
                 for (int i = 0; i < count; i++)
                     chunk[i] = frames[start + i];
 
-                float[] input = _converter.PrepareInput(chunk, out var geometry, safeResize);
+                float[] input = _converter.PrepareInput(chunk, _planarInput, _interleavedInput, out var geometry, safeResize);
                 var converted = _converter.DecodeOutput(_runtime.Infer(input), geometry);
                 results.AddRange(converted);
                 LastMaxScore = converted[^1].MaxScore;

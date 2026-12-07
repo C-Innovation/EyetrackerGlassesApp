@@ -40,6 +40,8 @@ public class MainApplication : AvaloniaAndroidApplication<App>
         IconProvider.Current.Register<FontAwesomeIconProvider>();
         App.SharedStorageRoot = AndroidSharedStorage.GetDocumentsRoot;
         App.PrepareSharedStorage = AndroidSharedStorage.ConfigureLsl;
+        EyetrackerGlasses.Playback.RecordingVideo.PlatformDecoder = (path, rate) => new AndroidRecordingVideo(path, rate);
+        EyetrackerGlasses.Playback.RecordingVideo.ResolveFolderPath = AndroidRecordingVideo.ResolveFolder;
 
         return base.CustomizeAppBuilder(builder)
                    .WithInterFont();
