@@ -4,9 +4,11 @@
                 xmlns:local="clr-namespace:EyetrackerGlasses"
                 xmlns:vm="clr-namespace:EyetrackerGlasses.ViewModels"
                 xmlns:recording="clr-namespace:EyetrackerGlasses.Playback"
+                xmlns:converters="clr-namespace:EyetrackerGlasses.ValueConverters"
                 x:Class="EyetrackerGlasses.ViewerPage"
                 x:DataType="vm:ViewerPageViewModel">
     <local:BasePage.Resources>
+        <converters:DrawerOffsetConverter x:Key="DrawerOffset" />
         <DataTemplate x:Key="Sections" x:DataType="vm:ViewerPageViewModel">
             <UniformGrid Rows="1">
                 <Button Classes="viewerTab" Classes.selected="{Binding IsVideoSelected}" IsVisible="{Binding IsCompact}"
@@ -20,6 +22,37 @@
     </local:BasePage.Resources>
 
     <local:BasePage.Styles>
+        <Style Selector="StackPanel.viewerAudio">
+            <Setter Property="Grid.Column" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Grid.compact StackPanel.viewerAudio">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.settingsDrawer">
+            <Setter Property="MaxWidth" Value="420" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Background" Value="{DynamicResource Theme_BackgroundMainBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme_BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.22" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.settingsDrawer.open">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Grid.compact Border.settingsDrawer">
+            <Setter Property="MaxWidth" Value="Infinity" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
         <Style Selector="Border.video">
             <Setter Property="Background" Value="{StaticResource NeutralBlackBrush}" />
             <Setter Property="CornerRadius" Value="8" />
@@ -56,11 +89,11 @@
         </Style>
     </local:BasePage.Styles>
 
-    <Grid x:Name="PageLayout" SizeChanged="OnPageSizeChanged" ClipToBounds="True"
+    <Grid x:Name="PageLayout" Classes.compact="{Binding IsCompact}" SizeChanged="OnPageSizeChanged" ClipToBounds="True"
           Background="{DynamicResource Theme_BackgroundMainBrush}"
           TextElement.Foreground="{DynamicResource Theme_ForegroundMainBrush}">
         <Grid RowDefinitions="Auto,Auto,*,Auto" IsEnabled="{Binding CanInteract}">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4" Margin="8">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4" Margin="8">
                 <Button Classes="IconGrowButton" Width="44" Height="44" Content="{StaticResource FA_SquareUpRightIcon}"
                         ToolTip.Tip="{DynamicResource RegistrationHomeText}" AutomationProperties.Name="{DynamicResource RegistrationHomeText}"
                         Command="{Binding GoHomeCommand}">
@@ -87,6 +120,9 @@
                 <Button Grid.Column="3" Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-circle-info"
                         ToolTip.Tip="{DynamicResource ViewerInfo}" AutomationProperties.Name="{DynamicResource ViewerInfo}"
                         IsEnabled="{Binding HasRecording}" Command="{Binding InfoCommand}" />
+                <Button Grid.Column="4" Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-tv"
+                        ToolTip.Tip="{DynamicResource RegistrationDisplaySettingsText}"
+                        AutomationProperties.Name="{DynamicResource RegistrationDisplaySettingsText}" Command="{Binding ShowDisplaySettingsCommand}" />
             </Grid>
 
             <ContentControl Grid.Row="1" Margin="8,0,8,8" IsVisible="{Binding IsCompact}"
@@ -104,32 +140,41 @@
                             </Style>
                         </Viewbox.Styles>
                         <Border Classes="video" Width="640" Height="{Binding SceneReferenceHeight}">
-                            <Image Source="{Binding SceneImage}" Stretch="Uniform"
-                                   AutomationProperties.Name="{DynamicResource RegistrationSceneText}" />
+                            <Grid>
+                                <Image Source="{Binding SceneImage}" Stretch="Uniform"
+                                       AutomationProperties.Name="{DynamicResource RegistrationSceneText}" />
+                                <recording:ViewerVideoOverlay Frame="{Binding SceneImage}" Marks="{Binding FrameMarks}"
+                                                                  Layers="{Binding OverlayLayers}" Detections="{Binding SceneDetections}" IsHitTestVisible="False" />
+                            </Grid>
                         </Border>
                     </Viewbox>
 
                     <StackPanel Classes="viewerSide" Spacing="8">
                         <Viewbox Stretch="Uniform" IsVisible="{Binding ShowVideo}">
                             <Border Classes="video" Width="640" Height="200">
-                                <Image Source="{Binding EyesImage}" Stretch="Uniform"
-                                       AutomationProperties.Name="{DynamicResource RegistrationEyesText}" />
+                                <Grid>
+                                    <Image Source="{Binding EyesImage}" Stretch="Uniform"
+                                           AutomationProperties.Name="{DynamicResource RegistrationEyesText}" />
+                                    <recording:ViewerVideoOverlay Frame="{Binding EyesImage}" Marks="{Binding FrameMarks}"
+                                                                      Layers="{Binding OverlayLayers}" Eyes="True" IsHitTestVisible="False" />
+                                </Grid>
                             </Border>
                         </Viewbox>
                         <ContentControl IsVisible="{Binding IsWide}" Content="{Binding}"
                                         ContentTemplate="{StaticResource Sections}" HorizontalContentAlignment="Stretch" />
                         <Grid IsVisible="{Binding ShowEvents}" RowDefinitions="Auto,*">
                             <TextBlock IsVisible="{Binding !HasEvents}" Margin="8" Text="{DynamicResource ViewerNoEvents}" />
-                            <ListBox Grid.Row="1" MaxHeight="360" ItemsSource="{Binding Events}" IsVisible="{Binding HasEvents}">
+                            <ListBox Grid.Row="1" MaxHeight="360" ItemsSource="{Binding Events}" IsVisible="{Binding HasEvents}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="recording:RecordingEvent">
-                                        <Button HorizontalAlignment="Stretch"
+                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                                 Command="{ReflectionBinding $parent[local:ViewerPage].DataContext.EventCommand}"
                                                 CommandParameter="{Binding}">
-                                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                                 <TextBlock Text="{Binding Time}" />
-                                                <TextBlock Text="{Binding Code}" />
-                                            </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap" ToolTip.Tip="{Binding Code}" />
+                                            </Grid>
                                         </Button>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -150,21 +195,102 @@
                                 IsEnabled="{Binding HasRecording}" AutomationProperties.Name="{DynamicResource ViewerTimeline}" />
                         <TextBlock Grid.Column="2" Text="{Binding DurationText}" VerticalAlignment="Center" />
                     </Grid>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" IsEnabled="{Binding HasRecording}">
-                        <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-backward-step"
-                                ToolTip.Tip="{DynamicResource ViewerPrevious}" AutomationProperties.Name="{DynamicResource ViewerPrevious}" Command="{Binding PreviousCommand}" />
-                        <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-play"
-                                ToolTip.Tip="{DynamicResource ViewerPlay}" AutomationProperties.Name="{DynamicResource ViewerPlay}" Command="{Binding PlayCommand}" />
-                        <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-pause"
-                                ToolTip.Tip="{DynamicResource ViewerPause}" AutomationProperties.Name="{DynamicResource ViewerPause}" Command="{Binding PauseCommand}" />
-                        <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-stop"
-                                ToolTip.Tip="{DynamicResource ViewerStop}" AutomationProperties.Name="{DynamicResource ViewerStop}" Command="{Binding StopCommand}" />
-                        <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-forward-step"
-                                ToolTip.Tip="{DynamicResource ViewerNext}" AutomationProperties.Name="{DynamicResource ViewerNext}" Command="{Binding NextCommand}" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" IsEnabled="{Binding HasRecording}">
+                            <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-backward-step"
+                                    ToolTip.Tip="{DynamicResource ViewerPrevious}" AutomationProperties.Name="{DynamicResource ViewerPrevious}" Command="{Binding PreviousCommand}" />
+                            <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-play"
+                                    ToolTip.Tip="{DynamicResource ViewerPlay}" AutomationProperties.Name="{DynamicResource ViewerPlay}" Command="{Binding PlayCommand}" />
+                            <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-pause"
+                                    ToolTip.Tip="{DynamicResource ViewerPause}" AutomationProperties.Name="{DynamicResource ViewerPause}" Command="{Binding PauseCommand}" />
+                            <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-stop"
+                                    ToolTip.Tip="{DynamicResource ViewerStop}" AutomationProperties.Name="{DynamicResource ViewerStop}" Command="{Binding StopCommand}" />
+                            <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-forward-step"
+                                    ToolTip.Tip="{DynamicResource ViewerNext}" AutomationProperties.Name="{DynamicResource ViewerNext}" Command="{Binding NextCommand}" />
+                        </StackPanel>
+                        <StackPanel Classes="viewerAudio" Orientation="Horizontal" VerticalAlignment="Center"
+                                    Spacing="4" IsVisible="{Binding CanAdjustAudio}">
+                            <Button Classes="IconGrowButton" Width="44" Height="44"
+                                    Content="{Binding AudioMuteIcon}" Command="{Binding ToggleAudioMuteCommand}"
+                                    ToolTip.Tip="{Binding AudioMuteText}" AutomationProperties.Name="{Binding AudioMuteText}" />
+                            <Slider Width="96" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                                    TickFrequency="1" IsSnapToTickEnabled="True"
+                                    VerticalAlignment="Center" Value="{Binding AudioVolume, Mode=TwoWay}"
+                                    ToolTip.Tip="{DynamicResource ViewerAudioVolume}"
+                                    AutomationProperties.Name="{DynamicResource ViewerAudioVolume}" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
         </Grid>
+
+        <Border Background="{DynamicResource DrawerBackdropBrush}" IsVisible="{Binding IsDisplaySettingsOpen}" />
+        <Border x:Name="DisplayDrawer" Classes="settingsDrawer" Classes.open="{Binding IsDisplaySettingsOpen}"
+                Width="{Binding #PageLayout.Bounds.Width}" IsEnabled="{Binding IsDisplaySettingsOpen}"
+                IsHitTestVisible="{Binding IsDisplaySettingsOpen}">
+            <Border.RenderTransform>
+                <TranslateTransform>
+                    <TranslateTransform.X>
+                        <MultiBinding Converter="{StaticResource DrawerOffset}">
+                            <Binding Path="#DisplayDrawer.IsEnabled" />
+                            <Binding Path="#DisplayDrawer.Bounds.Width" />
+                        </MultiBinding>
+                    </TranslateTransform.X>
+                    <TranslateTransform.Transitions>
+                        <Transitions>
+                            <DoubleTransition Property="X" Duration="0:0:0.24" />
+                        </Transitions>
+                    </TranslateTransform.Transitions>
+                </TranslateTransform>
+            </Border.RenderTransform>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="16" Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Text="{DynamicResource RegistrationDisplaySettingsText}" FontWeight="SemiBold"
+                                   FontSize="{StaticResource FontSizeLarge}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Button Grid.Column="1" Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-arrow-right"
+                                ToolTip.Tip="{DynamicResource RegistrationHideText}"
+                                AutomationProperties.Name="{DynamicResource RegistrationHideText}" Command="{Binding HideDisplaySettingsCommand}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="12">
+                        <TextBlock Text="{DynamicResource ViewerOverlayPupils}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <local:PillSwitch Grid.Column="1" Width="60" Height="30" VerticalAlignment="Center"
+                                          BorderBrush="{DynamicResource Theme_BorderBrush}" IsChecked="{Binding ShowPupils, Mode=TwoWay}"
+                                          AutomationProperties.Name="{DynamicResource ViewerOverlayPupils}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="12">
+                        <TextBlock Text="{DynamicResource ViewerOverlayTargets}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <local:PillSwitch Grid.Column="1" Width="60" Height="30" VerticalAlignment="Center"
+                                          BorderBrush="{DynamicResource Theme_BorderBrush}" IsChecked="{Binding ShowTargets, Mode=TwoWay}"
+                                          AutomationProperties.Name="{DynamicResource ViewerOverlayTargets}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="12">
+                        <TextBlock Text="{DynamicResource ViewerOverlayGaze}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <local:PillSwitch Grid.Column="1" Width="60" Height="30" VerticalAlignment="Center"
+                                          BorderBrush="{DynamicResource Theme_BorderBrush}" IsChecked="{Binding ShowGaze, Mode=TwoWay}"
+                                          AutomationProperties.Name="{DynamicResource ViewerOverlayGaze}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="12">
+                        <TextBlock Text="{DynamicResource ViewerOverlayInfinity}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <local:PillSwitch Grid.Column="1" Width="60" Height="30" VerticalAlignment="Center"
+                                          BorderBrush="{DynamicResource Theme_BorderBrush}" IsChecked="{Binding ShowInfinityGaze, Mode=TwoWay}"
+                                          AutomationProperties.Name="{DynamicResource ViewerOverlayInfinity}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="12" IsEnabled="{Binding HasLocalInference}">
+                        <TextBlock Text="{DynamicResource ViewerOverlayHits}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <local:PillSwitch Grid.Column="1" Width="60" Height="30" VerticalAlignment="Center"
+                                          BorderBrush="{DynamicResource Theme_BorderBrush}" IsChecked="{Binding ShowGazeDetections, Mode=TwoWay}"
+                                          AutomationProperties.Name="{DynamicResource ViewerOverlayHits}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="12" IsEnabled="{Binding HasLocalInference}">
+                        <TextBlock Text="{DynamicResource ViewerOverlayOthers}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <local:PillSwitch Grid.Column="1" Width="60" Height="30" VerticalAlignment="Center"
+                                          BorderBrush="{DynamicResource Theme_BorderBrush}" IsChecked="{Binding ShowOtherDetections, Mode=TwoWay}"
+                                          AutomationProperties.Name="{DynamicResource ViewerOverlayOthers}" />
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
 
         <Border IsVisible="{Binding IsChoosingModels}" Background="{DynamicResource DrawerBackdropBrush}">
             <Border Width="420" MaxWidth="{Binding #PageLayout.Bounds.Width}" Padding="16" CornerRadius="8"

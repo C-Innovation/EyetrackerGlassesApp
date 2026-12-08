@@ -93,7 +93,7 @@ namespace EyetrackerGlasses.Navigation
             Register(ApplicationPage.Registation,
                      vm => new RegistrationPage(vm as RegistrationPageViewModel),
                      PageTransitionAxis.Horizontal,
-                     order: 1);
+                     order: -1);
 
             Register(ApplicationPage.DeviceManager,
                      vm => new DeviceManagerPage(vm as DeviceManagerPageViewModel),
@@ -102,6 +102,11 @@ namespace EyetrackerGlasses.Navigation
 
             Register(ApplicationPage.Viewer,
                      vm => new ViewerPage(vm as ViewerPageViewModel),
+                     PageTransitionAxis.Horizontal,
+                     order: -1);
+
+            Register(ApplicationPage.Import,
+                     vm => new ImportPage(vm as ImportPageViewModel),
                      PageTransitionAxis.Horizontal,
                      order: 1);
         }

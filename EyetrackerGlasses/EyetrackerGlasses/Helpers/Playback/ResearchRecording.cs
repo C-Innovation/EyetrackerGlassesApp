@@ -11,14 +11,22 @@ namespace EyetrackerGlasses.Playback;
 
 internal sealed record RecordingSegment(int Number, string SceneVideo, string EyesVideo, double[] SceneTimes, double[] EyesTimes);
 internal readonly record struct RecordedFrame(string Video, int Index, double Time, int Segment);
-internal readonly record struct PlaybackSample(double Time, int Scene, int Eyes);
-public sealed record RecordingEvent(double Position, string Time, string Code);
+internal readonly record struct PlaybackSample(double Time, int Scene, int Eyes, ViewerFrameMarks Marks);
+public sealed record RecordingEvent(double Position, string Time, string Code)
+{
+    public string Description => uint.TryParse(Code, NumberStyles.None, CultureInfo.InvariantCulture, out uint code) && code <= 16
+        ? AppResources.GetString("ViewerEvent" + code.ToString(CultureInfo.InvariantCulture), Code)
+        : string.Format(AppResources.GetString("ViewerEventUnknown", "Unknown event ({0})"), Code);
+}
 public sealed record RecordingGps(double Latitude, double Longitude);
 
 internal sealed class ResearchRecording
 {
     private readonly double[] _sampleTimes;
+    private readonly RecordingSegment[] _audioSegments;
+    private readonly double[] _audioStarts;
     private readonly double[] _sceneTimes;
+    private readonly int[] _sampleByScene;
     private readonly PlaybackSample[] _samples;
 
     public string DirectoryPath { get; }
@@ -41,11 +49,23 @@ internal sealed class ResearchRecording
         DeviceSN = passport.Descendants().Select(node => (string?)node.Attribute("DeviceSN"))
             .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "";
         Segments = segments;
+        _audioSegments = segments.OrderBy(segment => segment.SceneTimes[0]).ToArray();
+        _audioStarts = _audioSegments.Select(segment => segment.SceneTimes[0]).ToArray();
         Scene = scene;
         Eyes = eyes;
         _samples = samples;
         _sampleTimes = samples.Select(sample => sample.Time).ToArray();
         _sceneTimes = scene.Select(frame => frame.Time).ToArray();
+        _sampleByScene = new int[scene.Length];
+        Array.Fill(_sampleByScene, -1);
+        for (int index = 0; index < samples.Length; index++)
+        {
+            var sample = samples[index];
+            int previous = _sampleByScene[sample.Scene];
+            double sceneTime = _sceneTimes[sample.Scene];
+            if (previous < 0 || Math.Abs(sample.Time - sceneTime) < Math.Abs(samples[previous].Time - sceneTime))
+                _sampleByScene[sample.Scene] = index;
+        }
         Events = events.OrderBy(item => item.Time).Select(item =>
         {
             double position = Math.Clamp(item.Time - Start, 0, Duration);
@@ -54,13 +74,28 @@ internal sealed class ResearchRecording
         Gps = gps;
     }
 
+    public (string Video, double Offset) AudioAt(double position)
+    {
+        double time = Start + position;
+        int index = AtOrBefore(_audioStarts, time);
+        return (_audioSegments[index].SceneVideo, Math.Max(0, time - _audioStarts[index]));
+    }
+
     public PlaybackSample At(double position) => _samples[AtOrBefore(_sampleTimes, Start + position)];
 
     public PlaybackSample Step(double position, int currentScene, int direction)
     {
         int index = Math.Clamp((currentScene < 0 ? At(position).Scene : currentScene) + direction, 0, Scene.Length - 1);
-        int sample = Closest(_sampleTimes, _sceneTimes[index]);
-        return _samples[sample] with { Scene = index };
+        int match = _sampleByScene[index];
+        if (match >= 0)
+            return _samples[match];
+
+        var sample = _samples[Closest(_sampleTimes, _sceneTimes[index])];
+        return sample with
+        {
+            Scene = index,
+            Marks = new ViewerFrameMarks(sample.Marks.LeftPupil, sample.Marks.RightPupil)
+        };
     }
 
     public static string FormatTime(double seconds)
@@ -122,7 +157,7 @@ internal sealed class ResearchRecording
 
                 double clock = hasEyes ? eyeTime : sceneTime;
                 samples.Add(new PlaybackSample(clock, Closest(sceneTimes, hasScene ? sceneTime : clock),
-                    Closest(eyesTimes, hasEyes ? eyeTime : clock)));
+                    Closest(eyesTimes, hasEyes ? eyeTime : clock), ViewerFrameMarks.Read(reader)));
             }
 
             string eventsPath = Path.Combine(path, $"events_{suffix}.xml");
@@ -188,7 +223,7 @@ internal sealed class ResearchRecording
         return times.ToArray();
     }
 
-    private static bool TryNumber(string? text, out double value) =>
+    internal static bool TryNumber(string? text, out double value) =>
         double.TryParse(text?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
         double.IsFinite(value);
 

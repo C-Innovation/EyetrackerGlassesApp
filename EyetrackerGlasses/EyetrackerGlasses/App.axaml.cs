@@ -179,6 +179,7 @@ public partial class App : Application
         services.AddTransient<SettingsPageViewModel>();
         services.AddTransient<RegistrationPageViewModel>();
         services.AddTransient<ViewerPageViewModel>();
+        services.AddTransient<ImportPageViewModel>();
         services.AddTransient<DeviceManagerPageViewModel>();
     }
 

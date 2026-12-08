@@ -34,5 +34,10 @@
         /// 
         /// </summary>
         Viewer = 4,
+
+        /// <summary>
+        /// 
+        /// </summary>
+        Import = 5,
     }
 }

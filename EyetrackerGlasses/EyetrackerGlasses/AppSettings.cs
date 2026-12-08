@@ -36,6 +36,9 @@ namespace EyetrackerGlasses
         [XmlElement("LanguageKey")]
         public string LanguageKey { get; set; }
 
+        [XmlElement("ImportDirectory")]
+        public string ImportDirectory { get; set; } = "";
+
         public AppSettings()
         {
             AppVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "1.0.0.0";
@@ -57,6 +60,12 @@ namespace EyetrackerGlasses
 
         [XmlElement("UserLSL")]
         public string UserLSL { get; set; }
+
+        [XmlElement("usernameSSH")]
+        public string UsernameSSH { get; set; } = "mdmuser";
+
+        [XmlElement("passSSH")]
+        public string PassSSH { get; set; } = "mdm";
 
         [XmlArray("DeviceAiModels")]
         [XmlArrayItem("AiModelName")]

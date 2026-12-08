@@ -42,6 +42,7 @@ public class MainApplication : AvaloniaAndroidApplication<App>
         App.PrepareSharedStorage = AndroidSharedStorage.ConfigureLsl;
         EyetrackerGlasses.Playback.RecordingVideo.PlatformDecoder = (path, rate) => new AndroidRecordingVideo(path, rate);
         EyetrackerGlasses.Playback.RecordingVideo.ResolveFolderPath = AndroidRecordingVideo.ResolveFolder;
+        EyetrackerGlasses.Playback.SceneAudio.CreatePlayer = () => new AndroidSceneAudioPlayer();
 
         return base.CustomizeAppBuilder(builder)
                    .WithInterFont();

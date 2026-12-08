@@ -172,7 +172,7 @@ public static class BBoxDrawer
         return string.Join(" ", parts);
     }
 
-    private static Scalar ColorFor(int classId, BBoxDrawOptions o)
+    internal static Scalar ColorFor(int classId, BBoxDrawOptions o)
     {
         long id = Math.Abs((long)classId);
         if (o.Palette is { Length: > 0 }) return o.Palette[(int)(id % o.Palette.Length)];

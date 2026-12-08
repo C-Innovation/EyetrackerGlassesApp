@@ -35,6 +35,7 @@ namespace EyetrackerGlasses.ViewModels
         public ICommand GoToRegistrationPageCommand {  get; }
         public ICommand GoToViewerPageCommand {  get; }
         public ICommand GoToDevicesPageCommand {  get; }
+        public ICommand GoToImportPageCommand {  get; }
         private string _statusText = string.Empty;
 
         /// <summary>
@@ -57,6 +58,7 @@ namespace EyetrackerGlasses.ViewModels
             GoToRegistrationPageCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.Registation));
             GoToDevicesPageCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.DeviceManager));
             GoToViewerPageCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.Viewer));
+            GoToImportPageCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.Import));
         }
 
         private async Task ShowDialogAsync()

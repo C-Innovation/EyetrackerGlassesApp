@@ -70,6 +70,12 @@
                                        Width="170"
 									   Header="{DynamicResource MainMenuPlayerHeaderText}"
 									   Command="{Binding GoToViewerPageCommand}"/>
+			<local:MainMenuItemControl Grid.Row="1" Grid.Column="1" 
+									   Icon="fa-solid fa-download" 
+									   Height="200"
+                                       Width="170"
+									   Header="{DynamicResource MainMenuImportHeaderText}"
+									   Command="{Binding GoToImportPageCommand}"/>
 			<!--<Button Classes="Regular"
 					HorizontalAlignment="Center"
 					Content="{DynamicResource ShowDialogText}"

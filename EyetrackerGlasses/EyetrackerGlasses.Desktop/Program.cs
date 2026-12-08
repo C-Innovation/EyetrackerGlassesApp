@@ -36,6 +36,10 @@ internal sealed class Program
         // Поставщик иконок регистрируется до запуска приложения:
         // стили кнопок обращаются к нему при первой отрисовке.
         IconProvider.Current.Register<FontAwesomeIconProvider>();
+#if WINDOWS
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+            Playback.SceneAudio.CreatePlayer = () => new WindowsSceneAudioPlayer();
+#endif
 
         return AppBuilder.Configure<App>()
                          .UsePlatformDetect()

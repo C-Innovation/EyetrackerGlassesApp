@@ -26,6 +26,7 @@ public sealed record ViewerModelChoice(string Path)
 public sealed partial class ViewerPageViewModel : ViewModelBase
 {
     private readonly Stopwatch _playClock = new();
+    private readonly SceneAudioSynchronizer _audio = new();
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _exportStop;
     private ResearchRecording? _recording;
@@ -42,6 +43,9 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
     private int _displayedScene = -1;
     private int _displayedEyes = -1;
     private int? _inferenceSegment;
+    private Dictionary<int, List<ViewerDetection>> _detectionsByFrame = [];
+    private ViewerFrameMarks _frameMarks;
+    private IReadOnlyList<ViewerDetection> _sceneDetections = Array.Empty<ViewerDetection>();
     private PlaybackSample? _pending;
     private WriteableBitmap? _eyesImage;
     private WriteableBitmap? _sceneImage;
@@ -58,6 +62,7 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
 
     public ViewerPageViewModel()
     {
+        InitializeDisplaySettings();
         GoHomeCommand = new RelayCommand(() => IoC.Application.GoToPage(ApplicationPage.Main));
         OpenCommand = new AsyncRelayCommand(OpenAsync);
         InfoCommand = new AsyncRelayCommand(ShowInfoAsync);
@@ -96,7 +101,7 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
     public bool ShowMap => Section == 2;
     public bool IsVideoSelected => Section == 0;
     public bool IsEventsSelected => IsWide ? Section != 2 : Section == 1;
-    public bool CanInteract => !IsChoosingModels && !IsExporting;
+    public bool CanInteract => !IsChoosingModels && !IsExporting && !IsDisplaySettingsOpen;
     public bool IsChoosingModels { get => _choosingModels; private set => SetProperty(ref _choosingModels, value, [nameof(CanInteract)]); }
     public bool IsExporting { get => _exporting; private set => SetProperty(ref _exporting, value, [nameof(CanInteract)]); }
     public double ExportProgress { get => _progress; private set => SetProperty(ref _progress, value); }
@@ -192,6 +197,10 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
             _sceneIndex = _displayedScene = _displayedEyes = -1;
             _inferenceSegment = null;
             LocalResults = null;
+            _detectionsByFrame = [];
+            SetProperty(ref _frameMarks, default, nameof(FrameMarks));
+            SetProperty(ref _sceneDetections, Array.Empty<ViewerDetection>(), nameof(SceneDetections));
+            OnPropertyChanged(nameof(HasLocalInference));
             ReplaceImage(ref _sceneImage, null, nameof(SceneImage));
             ReplaceImage(ref _eyesImage, null, nameof(EyesImage));
             foreach (string property in new[] { nameof(HasRecording), nameof(DeviceSN), nameof(Duration), nameof(DurationText),
@@ -250,6 +259,7 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
         {
             await Task.Run(() => LocalInference.Export(recording, models, progress, stop.Token));
             _inferenceSegment = null;
+            OnPropertyChanged(nameof(HasLocalInference));
             Request(recording.At(Position));
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
@@ -279,6 +289,7 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
         _anchor = Position;
         _playClock.Restart();
         _playing = true;
+        SyncAudio(seek: true);
         _ = RunPlaybackAsync(++_playVersion);
     }
 
@@ -287,6 +298,7 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
         _playing = false;
         _playVersion++;
         _playClock.Stop();
+        SyncAudio();
     }
 
     private async Task RunPlaybackAsync(int version)
@@ -301,6 +313,8 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
             Request(recording.At(position));
             if (position >= Duration)
                 Pause();
+            else
+                SyncAudio();
         }
     }
 
@@ -312,6 +326,7 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
         position = Math.Clamp(position, 0, Duration);
         SetPosition(position);
         Request(recording.At(position));
+        SyncAudio(seek: true);
     }
 
     private void Step(int direction)
@@ -322,6 +337,15 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
         var sample = recording.Step(Position, _sceneIndex, direction);
         SetPosition(sample.Time - recording.Start);
         Request(sample);
+        SyncAudio(seek: true);
+    }
+
+    private void SyncAudio(bool seek = false)
+    {
+        if (_disposed || _recording is not { } recording)
+            return;
+        var target = recording.AudioAt(Position);
+        _audio.Update(target.Video, target.Offset, _playing, seek);
     }
 
     private void SetPosition(double seconds) =>
@@ -348,11 +372,18 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
                 bool eyesChanged = _displayedEyes != sample.Eyes;
                 bool segmentChanged = _inferenceSegment != sceneFrame.Segment;
                 if (!sceneChanged && !eyesChanged && !segmentChanged)
+                {
+                    SetProperty(ref _frameMarks, sample.Marks, nameof(FrameMarks));
                     continue;
+                }
                 var inference = _inference;
                 var frames = await Task.Run(() => capture.Read(sceneChanged ? sceneFrame : null,
                     eyesChanged ? recording.Eyes[sample.Eyes] : null,
-                    segmentChanged ? () => inference?.ReadSegment(sceneFrame.Segment) : null));
+                    segmentChanged ? () =>
+                    {
+                        var document = inference?.ReadSegment(sceneFrame.Segment);
+                        return (document, ViewerDetection.Index(document));
+                    } : null));
                 using var scene = frames.Scene;
                 using var eyes = frames.Eyes;
                 if (_disposed || !ReferenceEquals(recording, _recording))
@@ -366,10 +397,14 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
                     ReplaceImage(ref _eyesImage, MatBitmapConverter.Convert(eyes), nameof(EyesImage));
                 if (segmentChanged)
                 {
-                    LocalResults = frames.Results;
+                    LocalResults = frames.Results?.Document;
+                    _detectionsByFrame = frames.Results?.Detections ?? [];
                     _inferenceSegment = sceneFrame.Segment;
                     OnPropertyChanged(nameof(LocalResults));
                 }
+                SetProperty(ref _frameMarks, sample.Marks, nameof(FrameMarks));
+                SetProperty(ref _sceneDetections, _detectionsByFrame.TryGetValue(sceneFrame.Index, out var detections)
+                    ? detections : Array.Empty<ViewerDetection>(), nameof(SceneDetections));
                 _displayedScene = sample.Scene;
                 _displayedEyes = sample.Eyes;
                 Status = "";
@@ -400,6 +435,9 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
             return;
         _disposed = true;
         Pause();
+        if (_audioSettingsChanged)
+            SaveDisplaySettings();
+        _audio.Dispose();
         _lifetime.Cancel();
         _lifetime.Dispose();
         if (_capture is { } capture)
@@ -415,8 +453,9 @@ public sealed partial class ViewerPageViewModel : ViewModelBase
         private (string Path, IRecordingVideoDecoder Decoder)? _scene;
         private (string Path, IRecordingVideoDecoder Decoder)? _eyes;
 
-        public (Mat? Scene, Mat? Eyes, XDocument? Results) Read(RecordedFrame? scene, RecordedFrame? eyes,
-            Func<XDocument?>? inference)
+        public (Mat? Scene, Mat? Eyes, (XDocument? Document, Dictionary<int, List<ViewerDetection>> Detections)? Results)
+            Read(RecordedFrame? scene, RecordedFrame? eyes,
+                Func<(XDocument? Document, Dictionary<int, List<ViewerDetection>> Detections)>? inference)
         {
             lock (_gate)
             {

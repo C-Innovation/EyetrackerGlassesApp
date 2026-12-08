@@ -1,0 +1,121 @@
+<local:BasePage x:TypeArguments="vm:ImportPageViewModel"
+                xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="clr-namespace:EyetrackerGlasses"
+                xmlns:vm="clr-namespace:EyetrackerGlasses.ViewModels"
+                xmlns:files="clr-namespace:EyetrackerGlasses.Importing"
+                xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+                x:Class="EyetrackerGlasses.ImportPage" x:DataType="vm:ImportPageViewModel">
+    <local:BasePage.Resources>
+        <DataTemplate x:Key="FileRow" x:DataType="files:ImportEntry">
+            <Grid ColumnDefinitions="Auto,*,132,82" ColumnSpacing="5">
+                <CheckBox IsChecked="{Binding IsMarked, Mode=TwoWay}" Focusable="False"
+                          MinWidth="32" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                    <i:Icon Value="{Binding Icon}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Grid.Column="2" Text="{Binding DateText}" ToolTip.Tip="{Binding CreatedText}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{Binding SizeText}" TextAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
+    </local:BasePage.Resources>
+    <local:BasePage.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+    </local:BasePage.Styles>
+
+    <Panel>
+        <Grid RowDefinitions="Auto,*,Auto" Margin="10" RowSpacing="8" IsEnabled="{Binding !IsCopying}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-house" Command="{Binding GoHomeCommand}" ToolTip.Tip="{DynamicResource RegistrationHomeText}" AutomationProperties.Name="{DynamicResource RegistrationHomeText}" />
+                <TextBlock Text="{DynamicResource MainMenuImportHeaderText}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+            </StackPanel>
+            <Grid x:Name="Panes" Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" RowSpacing="8"
+                  IsEnabled="{Binding !IsBusy}" SizeChanged="OnPanesSizeChanged">
+                <Border x:Name="RemotePane" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Theme_BorderBrush}" CornerRadius="6">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="5">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="local:EyetrackerDevice"><TextBlock Text="{Binding HostName}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-plug" Command="{Binding ConnectCommand}" ToolTip.Tip="{DynamicResource ImportConnect}" AutomationProperties.Name="{DynamicResource ImportConnect}" />
+                        </Grid>
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding RemotePath}" Margin="6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Button Grid.Column="1" Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-turn-up" Command="{Binding UpRemoteCommand}" ToolTip.Tip="{DynamicResource ImportUp}" AutomationProperties.Name="{DynamicResource ImportUp}" />
+                        </Grid>
+                        <Grid Grid.Row="2" ColumnDefinitions="*,132,82" ColumnSpacing="5" Margin="45,2,8,2">
+                            <TextBlock Text="{DynamicResource ImportName}" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1" Text="{DynamicResource ImportModified}" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="2" Text="{DynamicResource ImportSize}" TextAlignment="Right" FontWeight="SemiBold" />
+                        </Grid>
+                        <ListBox x:Name="RemoteList" Grid.Row="3" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding RemoteCursor, Mode=TwoWay}" AutoScrollToSelectedItem="True" Focusable="True"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource FileRow}" DoubleTapped="OnRemoteDoubleTapped">
+                            <ListBox.KeyBindings>
+                                <KeyBinding Gesture="F5" Command="{Binding CopyFromRemoteCommand}" />
+                                <KeyBinding Gesture="F8" Command="{Binding DeleteRemoteCommand}" />
+                                <KeyBinding Gesture="Delete" Command="{Binding DeleteRemoteCommand}" />
+                            </ListBox.KeyBindings>
+                        </ListBox>
+                        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8">
+                            <Button Content="{DynamicResource ImportOpenFolder}" Command="{Binding OpenRemoteCommand}" />
+                            <Button Content="{DynamicResource ImportDownload}" Command="{Binding CopyFromRemoteCommand}" />
+                            <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-trash" Command="{Binding DeleteRemoteCommand}" ToolTip.Tip="{DynamicResource ImportDelete}" AutomationProperties.Name="{DynamicResource ImportDelete}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border x:Name="LocalPane" Grid.Column="1" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Theme_BorderBrush}" CornerRadius="6">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="5">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <ComboBox ItemsSource="{Binding Drives}" SelectionChanged="OnDriveChanged" PlaceholderText="{DynamicResource ImportDrive}" HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="1" Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-turn-up" Command="{Binding UpLocalCommand}" ToolTip.Tip="{DynamicResource ImportUp}" AutomationProperties.Name="{DynamicResource ImportUp}" />
+                        </Grid>
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                            <TextBox Text="{Binding LocalInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource ImportLocalPath}">
+                                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding GoLocalCommand}" /></TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-arrow-right" Command="{Binding GoLocalCommand}" ToolTip.Tip="{DynamicResource ImportGo}" AutomationProperties.Name="{DynamicResource ImportGo}" />
+                        </Grid>
+                        <Grid Grid.Row="2" ColumnDefinitions="*,132,82" ColumnSpacing="5" Margin="45,2,8,2">
+                            <TextBlock Text="{DynamicResource ImportName}" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1" Text="{DynamicResource ImportModified}" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="2" Text="{DynamicResource ImportSize}" TextAlignment="Right" FontWeight="SemiBold" />
+                        </Grid>
+                        <ListBox x:Name="LocalList" Grid.Row="3" ItemsSource="{Binding LocalEntries}" SelectedItem="{Binding LocalCursor, Mode=TwoWay}" AutoScrollToSelectedItem="True" Focusable="True"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource FileRow}" DoubleTapped="OnLocalDoubleTapped">
+                            <ListBox.KeyBindings>
+                                <KeyBinding Gesture="F5" Command="{Binding CopyToRemoteCommand}" />
+                                <KeyBinding Gesture="F8" Command="{Binding DeleteLocalCommand}" />
+                                <KeyBinding Gesture="Delete" Command="{Binding DeleteLocalCommand}" />
+                            </ListBox.KeyBindings>
+                        </ListBox>
+                        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8">
+                            <Button Content="{DynamicResource ImportOpenFolder}" Command="{Binding OpenLocalCommand}" />
+                            <Button Content="{DynamicResource ImportUpload}" Command="{Binding CopyToRemoteCommand}" />
+                            <Button Classes="IconGrowButton" Width="44" Height="44" Content="fa-solid fa-trash" Command="{Binding DeleteLocalCommand}" ToolTip.Tip="{DynamicResource ImportDelete}" AutomationProperties.Name="{DynamicResource ImportDelete}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="{DynamicResource CancelText}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+            </Grid>
+        </Grid>
+        <Border IsVisible="{Binding IsCopying}" Background="#80000000" Padding="12">
+            <Border Background="{DynamicResource Theme_BackgroundMainBrush}" BorderBrush="{DynamicResource Theme_BorderBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="20" MaxWidth="440"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Cycle"
+                    AutomationProperties.Name="{DynamicResource ImportCopyTitle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{DynamicResource ImportCopyTitle}" FontSize="18" FontWeight="SemiBold" />
+                    <ProgressBar Value="{Binding CopyPercent}" IsIndeterminate="{Binding IsCopyProgressIndeterminate}" ShowProgressText="True" />
+                    <TextBlock Text="{Binding CopyDetails}" TextWrapping="Wrap" />
+                    <Button Command="{Binding CancelCommand}" Content="{DynamicResource CancelText}" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Panel>
+</local:BasePage>
