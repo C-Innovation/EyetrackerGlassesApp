@@ -165,12 +165,9 @@ namespace EyetrackerGlasses
             ApplySavedThemeAndLanguage();
 
             _devicesStore = devicesStore
-               ?? new XmlSettingsStore<EyetrackerDevices>(Path.Combine(SettingsDirectoryPath, DVICES_FILE_NAME));
+               ?? new XmlSettingsStore<EyetrackerDevices>(Path.Combine(SettingsDirectoryPath, DVICES_FILE_NAME), atomicWrite: true);
 
             Devices = _devicesStore.Read() ?? new EyetrackerDevices();
-            _devicesStore.Write(Devices);
-
-            AddTestDevelopDevice();
         }
 
         /// <summary>
@@ -363,46 +360,20 @@ namespace EyetrackerGlasses
             return _settingsStore?.Write(Settings) ?? false;
         }
 
-        public bool SaveDevices()
+        public void ReloadDevices()
         {
-            return _devicesStore?.Write(Devices) ?? false;
+            if (_devicesStore?.Read() is { } stored)
+                Devices.Devices = stored.Devices;
         }
 
-
-
-        public void AddTestDevelopDevice()
+        public bool SaveDevices(EyetrackerDevices? updated = null)
         {
-            if(Devices.Devices.Count == 0)
-            {
-                EyetrackerDevice dev = new EyetrackerDevice()
-                {
-                    HostName = OperatingSystem.IsAndroid() ? "10.0.0.80" : "eg00s0000",
-                    GroupLSL = "GroupE",
-                    UserLSL = "user0",
-                    AiModels = new List<string> { "StartTarget.mnn", "yolov26n.mnn" }
-                };
-                string modelPath = "";
-                foreach(string name in dev.AiModels)
-                {
-                    modelPath = Path.Combine(AiDirectoryPath, (name + ".xml"));
-                    if (!File.Exists(modelPath))
-                    {
-                        AiModelParams modelParams = new AiModelParams()
-                        {
-                            ModelName = name,
-                            Height = (name.Equals("StartTarget.mnn")) ? 352 : 640,
-                            Width = 640,
-                            Channels = 3,
-                            MaxBatchSize = 1,
-                            NumClasses = (name.Equals("StartTarget.mnn")) ? 1 : 80
-                        };
-                        XmlSerialization.Serialize(modelPath, modelParams);
-                    }
-                    
-                }
-                Devices.Devices.Add(dev);
-                SaveDevices();
-            }
+            if (_devicesStore?.Write(updated ?? Devices) != true)
+                return false;
+
+            if (updated is not null)
+                Devices.Devices = updated.Devices;
+            return true;
         }
 
         public void RegisterToastService(IToastService service)

@@ -1,18 +1,20 @@
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 using EyetrackerGlasses.ViewModels;
 
 namespace EyetrackerGlasses;
 
 public partial class DeviceManagerPage : BasePage<DeviceManagerPageViewModel>
 {
-    public DeviceManagerPage() : this(null)
-    {
+    public DeviceManagerPage() : this(null) { }
 
-    }
-    public DeviceManagerPage(DeviceManagerPageViewModel? specificViewModel) : base(specificViewModel)
+    public DeviceManagerPage(DeviceManagerPageViewModel? viewModel) : base(viewModel)
     {
         InitializeComponent();
+        SizeChanged += (_, args) => ViewModel.IsCompact = args.NewSize.Width < 520;
+    }
+
+    protected override void OnPageLoaded()
+    {
+        base.OnPageLoaded();
+        ViewModel.Reload();
     }
 }

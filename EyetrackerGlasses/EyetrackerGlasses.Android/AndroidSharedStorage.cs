@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Android.Content.PM;
 using Android.OS;
+using Android.Provider;
 using AndroidEnvironment = Android.OS.Environment;
 
 internal static class AndroidSharedStorage
@@ -16,6 +17,43 @@ internal static class AndroidSharedStorage
             return null;
 
         return AndroidEnvironment.GetExternalStoragePublicDirectory(AndroidEnvironment.DirectoryDocuments)?.AbsolutePath;
+    }
+
+    private const string ExternalDocumentsAuthority = "com.android.externalstorage.documents";
+
+    internal static Uri? GetPickerFolderUri(string folder)
+    {
+        string? root = AndroidEnvironment.ExternalStorageDirectory?.AbsolutePath;
+        if (root is null || !folder.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            return null;
+
+        string dirId = "primary:" + folder[(root.Length + 1)..];
+        using var tree = DocumentsContract.BuildTreeDocumentUri(ExternalDocumentsAuthority, dirId);
+        if (tree is null)
+            return null;
+        using var document = DocumentsContract.BuildDocumentUriUsingTree(tree, dirId);
+        return Uri.TryCreate(document?.ToString(), UriKind.Absolute, out var folderUri) ? folderUri : null;
+    }
+
+    internal static string? ResolveDocumentPath(Uri path)
+    {
+        if (path.Scheme != "content" || path.Host != ExternalDocumentsAuthority)
+            return null;
+
+        using var uri = global::Android.Net.Uri.Parse(path.AbsoluteUri);
+        if (!DocumentsContract.IsDocumentUri(global::Android.App.Application.Context, uri))
+            return null;
+
+        string[]? parts = DocumentsContract.GetDocumentId(uri)?.Split(':', 2);
+        if (parts is not { Length: 2 } || !parts[0].Equals("primary", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        string? root = AndroidEnvironment.ExternalStorageDirectory?.AbsolutePath;
+        if (root is null)
+            return null;
+
+        string file = Path.GetFullPath(Path.Combine(root, parts[1]));
+        return file.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? file : null;
     }
 
     internal static void ConfigureLsl(string appDirectory)

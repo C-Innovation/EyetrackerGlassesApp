@@ -101,7 +101,28 @@
 	<system:String x:Key="DeviceManagerAddDevDialogHostnameText">Имя хоста:</system:String>
 	<system:String x:Key="DeviceManagerAddDevDialogGroupText">Имя группы LSL:</system:String>
 	<system:String x:Key="DeviceManagerAddDevDialogUserText">Имя пользователя LSL:</system:String>
-	<system:String x:Key="DeviceManagerAddDevDialogAiModelsText">Модели:</system:String>
+	<system:String x:Key="DeviceManagerAddDevDialogAiModelsText">AI</system:String>
+	<system:String x:Key="DeviceManagerAddDevice">Добавить устройство</system:String>
+	<system:String x:Key="DeviceManagerEditDevice">Редактирование устройства</system:String>
+	<system:String x:Key="DeviceManagerDeleteDevice">Удалить устройство</system:String>
+	<system:String x:Key="DeviceManagerDelete">Удалить</system:String>
+	<system:String x:Key="DeviceManagerDeleteConfirm">Удалить устройство «{0}»?</system:String>
+	<system:String x:Key="DeviceManagerEmpty">Устройства пока не добавлены.</system:String>
+	<system:String x:Key="DeviceManagerSshUser">Логин SSH</system:String>
+	<system:String x:Key="DeviceManagerSshPassword">Пароль SSH</system:String>
+	<system:String x:Key="DeviceManagerShowPassword">Показать пароль</system:String>
+	<system:String x:Key="DeviceManagerHidePassword">Скрыть пароль</system:String>
+	<system:String x:Key="DeviceManagerNoModels">Устройство можно сохранить без моделей.</system:String>
+	<system:String x:Key="DeviceManagerAddModel">Добавить модель</system:String>
+	<system:String x:Key="DeviceManagerRemoveModel">Убрать модель из списка устройства</system:String>
+	<system:String x:Key="DeviceManagerChooseModel">Выберите XML модели</system:String>
+	<system:String x:Key="DeviceManagerChooseModelFolder">Выберите папку с файлами XML и MNN</system:String>
+	<system:String x:Key="DeviceManagerRequired">Заполните выделенные поля.</system:String>
+	<system:String x:Key="DeviceManagerInvalidModelXml">Некорректный XML модели. Ожидается документ AiModelParams с допустимыми значениями.</system:String>
+	<system:String x:Key="DeviceManagerMissingModel">Файл {0} должен лежать в той же папке, что и XML.</system:String>
+	<system:String x:Key="DeviceManagerEmptyModel">Файл MNN пуст.</system:String>
+	<system:String x:Key="DeviceManagerModelConflict">В папке AI уже есть модель или XML с именем {0} и другим содержимым.</system:String>
+	<system:String x:Key="DeviceManagerSaveError">Не удалось сохранить devices.xml.</system:String>
 
 
     <system:String x:Key="ViewerOpen">Загрузить исследование</system:String>
